@@ -99,7 +99,6 @@ int main(void)
             return 1;
         }
     }
-    
     while(!WindowShouldClose()){
         //绘图
         BeginDrawing();
@@ -146,7 +145,6 @@ int main(void)
             );
 
         //---------- 按钮绘制 ----------
-            
         EndDrawing();
         //事件处理
     }
