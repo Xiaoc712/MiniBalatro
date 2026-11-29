@@ -1,7 +1,7 @@
 #include<stdio.h>
 
 #include"ui.h"
-#include"Cards.h"
+#include"Cards(origin).h"
 
 int target = 300;
 int money = 4;
