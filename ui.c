@@ -1,21 +1,61 @@
 #include<stdio.h>
+#include<stdlib.h>
+#include<time.h>
 
-#include"ui.h"
 #include"Cards(origin).h"
+#include"ui.h"
 
 int target = 300;
 int money = 4;
 int round_no;
+int bonus = 3;//每关获胜基础奖励
 
-int score;
-int plays;
-int discards;
+int score = 0;
+int plays;//出牌
+int discards;//弃牌
+int chip = 0;//筹码
+int mul = 0;//倍率
+
 int hand[HAND_SIZE];//定义手牌，代表手牌序号
 int hand_cnt = HAND_SIZE;
 
+Card poker[52]; //定义扑克牌身份
+Card Deck[52]; //随机顺序牌库
+Card * deck_top = Deck;//洗牌时指向牌堆顶
+
+
 int main(void)
 {
+    //---------- 生成随机数种子 ----------
+    srand((unsigned)time(NULL));
+    
 
+    //按点数从小到大为扑克牌初始化，顺序为红桃2，黑桃2，梅花2，方片2，红桃3···
+    for(int i = 0; i < 13; i++){
+        for(int j = 0; j < 4; j++){
+            poker[4 * i + j].suit = j;
+            poker[4 * i + j].rank = i;
+        }
+    }
+    /*printf("花色    点数\n");
+    for(int i = 0; i < 52; i++){
+            printf("%-7d %d\n",poker[i].suit,poker[i].rank);
+    }*/
+    for(int i = 0; i < 52; i++){
+        Deck[i] = poker[i];
+    }
+
+    //---------- 洗牌 ----------
+    ui_shuffle(Deck, 52);
+
+    //---------- 发牌 ----------
+    for(int i = 0; i < HAND_SIZE; i++){
+        hand[i] = -1;//-1代表当前位置没有手牌
+    }
+    ui_fill_hand(hand);
+
+
+    
     //---------- 随机配色主题 ----------
     Theme theme = THEMES[rand() % THEME_COUNT];
     //---------- 随机卡背样式 ----------
@@ -58,6 +98,20 @@ int main(void)
             return 1;
         }
     }
+    //---------- 字体加载 ----------
+    int font_cnt = 0;
+    int *font_cps = LoadCodepoints(CN_TEXT, &font_cnt);
+    Font font_small = LoadFontEx(FONT_PATH, 24, font_cps, font_cnt);
+    Font font_big = LoadFontEx(FONT_PATH, 60, font_cps, font_cnt);
+    UnloadCodepoints(font_cps);
+    //---------- 字体加载检查 ----------
+    if (font_small.texture.id == 0) {
+        printf("字体加载失败：%s\n", FONT_PATH);
+        CloseWindow();
+        return 1;
+    }
+    SetTextureFilter(font_small.texture, TEXTURE_FILTER_POINT);//缩放时优化像素字显示效果
+
     while(!WindowShouldClose()){
         //绘图
         BeginDrawing();
@@ -68,7 +122,7 @@ int main(void)
         DrawCircleGradient(CIRCLE_CENTER, RADIUS, theme.glowInner, theme.glowOuter);
 
         //---------- 计分板绘制 ----------
-        draw_panel(target, score, money, round_no, plays, discards);
+        ui_draw_panel(target, score, money, round_no, plays, discards, font_small, font_big);
 
         //---------- 卡牌绘制 ----------
         for(int i = 0; i < hand_cnt; i++){
@@ -104,6 +158,14 @@ int main(void)
             );
 
         //---------- 按钮绘制 ----------
+        DrawRectangleRounded(BTN_PLAYCARD_REC, 0.3, 10, PANEL_BLUE_COLOR);
+        DrawRectangleRounded(BTN_DISCARD_REC, 0.3, 10, PANEL_RED_COLOR);
+
+        DrawTextEx(font_big, "出牌", BTN_PLAY_VECTOR, 48, 0, WHITE);
+        DrawTextEx(font_big, "弃牌", BTN_DISCARD_VECTOR, 48, 0, WHITE);
+        
+        //---------- 小丑牌槽位绘制 ----------
+        ui_draw_joker();
         EndDrawing();
         //事件处理
     }
@@ -118,11 +180,90 @@ int main(void)
         UnloadTexture(back_tex[i]);
     }
 
+    //---------- 字体显存释放 ----------
+    UnloadFont(font_small);
+    UnloadFont(font_big);
     CloseWindow();
     return 0;
 }
 
-void draw_panel(int target, int score, int money, int round_no, int plays, int discards)
+void ui_draw_panel(int target, int score, int money, int round_no, int plays, int discards, Font font_small, Font font_big)
 {
-    DrawRectangle(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BG_COLOR);
+    //主背景
+    DrawRectangle(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_GREY_COLOR);//背景底色
+    DrawRectangle(PANEL_X - EDGELINE_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
+    DrawRectangle(PANEL_X + PANEL_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
+    //绘制目标分数控件
+    DrawRectangleRounded(PANEL_TARGET_DOWN_REC, 0.1, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_TARGET_BG_REC, 0.15, 10, PANEL_BGBLUE_COLOR);
+    DrawRectangleRounded(PANEL_TARGET_UP_REC, 0.3, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_TARGET_BAR_REC, 0.35, 10, PANEL_BLUE_COLOR);
+
+    DrawTextEx(font_small, "至少得分", PANEL_TARGET_TEXT_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_big, TextFormat("%d",target), PANEL_TARGET_VECTOR, 48, 0, PANEL_RED_COLOR);
+    DrawTextEx(font_small, TextFormat("%d $", bonus), PANEL_BONUS_VECTOR, 36, 0, PANEL_GOLD_COLOR);
+    //回合分数控件
+    DrawRectangleRounded(PANEL_SCORE_BG_REC, 0.3, 10, PANEL_BLACK_COLOR);//下层
+    DrawRectangleRounded(PANEL_SCORE_UP_REC, 0.35, 10, PANEL_GREY_COLOR);//上层
+
+    DrawTextEx(font_small, "回合", PANEL_ROUND_SCORE_TEXT_VECTOR, 22, 0, WHITE);
+    DrawTextEx(font_small, "分数", PANEL_SCORE_TEXT_VECTOR, 22, 0, WHITE);
+    DrawTextEx(font_big, TextFormat("%d",score), PANEL_SCORE_VECTOR, 60, 0, WHITE);
+    //计算分数控件
+    DrawRectangleRounded(PANEL_SCORE_CAL_BG_REC, 0.12, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_SCORE_CAL_LEFT_REC, 0.3, 10, PANEL_BLUE_COLOR);
+    DrawRectangleRounded(PANEL_SCORE_CAL_RIGHT_REC, 0.3, 10, PANEL_RED_COLOR);
+    
+    DrawTextEx(font_big, TextFormat("%d",chip), PANEL_CHIP_VECTOR, 54, 0, WHITE);
+    DrawTextEx(font_big, "X", PANEL_X_VECTOR, 56, 0, PANEL_RED_COLOR);
+    DrawTextEx(font_big, TextFormat("%d",mul), PANEL_MUL_VECTOR, 54, 0, WHITE);
+    //出牌弃牌控件
+    DrawRectangleRounded(PANEL_PLAYCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_PLAYCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
+    DrawRectangleRounded(PANEL_DISCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_DISCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
+
+    DrawTextEx(font_small, "出牌", PANEL_PLAY_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_big, TextFormat("%d",plays), PANEL_PLAY_CNT_VECTOR, 48, 0, PANEL_BLUE_COLOR);
+    DrawTextEx(font_small, "弃牌", PANEL_DISCARD_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_big, TextFormat("%d",discards), PANEL_DISCARD_CNT_VECTOR, 48, 0, PANEL_RED_COLOR);
+
+    //金币控件
+    DrawRectangleRounded(PANEL_MONEY_REC, 0.2, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_MONEY_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
+
+    DrawTextEx(font_big, TextFormat("$ %d",money), PANEL_MONEY_VECTOR, 60, 0, PANEL_GOLD_COLOR);
+
+    //游戏流程控件
+    DrawRectangleRounded(PANEL_ROUND_REC, 0.22, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_ROUND_UP_REC, 0.35, 10, PANEL_GREY_COLOR);
+
+    DrawTextEx(font_small, "回合", PANEL_ROUND_TEXT_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_big, TextFormat("%d",round_no), PANEL_ROUND_VECTOR, 54, 0, PANEL_ORANGE_COLOR);
+}
+
+void ui_draw_joker()
+{
+    DrawRectangleRounded(JOKER_SLOT_REC, 0.15, 10, JOKER_SLOT_COLOR);   
+}
+
+void ui_shuffle(Card * Deck, int n)//洗牌函数
+{
+    for(int i = n - 1; i > 0; i--){
+        int j = rand()%(i + 1);
+        Card temp = Deck[i];
+        Deck[i] = Deck[j];
+        Deck[j] = temp;
+    }
+}
+
+void ui_fill_hand(int * hand)//抽牌至手牌上限
+{   
+    for(int i = 0; i < HAND_SIZE; i++){
+        if (deck_top >= Deck + 52) break;
+        if(hand[i] == -1 && deck_top < Deck + 52){
+            hand[i] = 4*deck_top->rank + deck_top->suit;
+            deck_top++;
+        }
+    }
 }
