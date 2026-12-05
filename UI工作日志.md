@@ -6,11 +6,40 @@
 
 ## 绘图
 
+### 窗口缩放
+
+***raylib***中创建的窗口默认是固定的，无法拖动、无法缩放
+
+```c
+SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
+RenderTexture2D canvas = LoadRenderTexture(BG_WIDTH, BG_HEIGHT);
+SetTextureFilter(canvas.texture, TEXTURE_FILTER_POINT);//优化缩放时像素效果
+...
+BeginTextureMode(canvas);
+...
+EndTextureMode();
+...
+BeginDrawing();
+{
+    ClearBackground(BLACK);
+    DrawTexturePro(
+        canvas.texture,
+        (Rectangle){ 0, 0, BG_WIDTH, -BG_HEIGHT },//加'-'颠倒y轴
+        (Rectangle){ offX, offY, view_width, view_height },
+        (Vector2){ 0, 0 }, 0.0f, WHITE);
+}
+EndDrawing();
+UnloadRenderTexture(canvas);
+
+```
+
+上述代码先创建一个了一个虚拟画布，将绘图全部画在画布上，随后将画布按比例缩放并贴在窗口上，最后关闭窗口之前释放画布显存
+注：垂直同步增强帧率和画面的稳定性、SetTextureFilter()可以优化缩放时像素画风的保持、画布中原点坐标在左下角，而窗口中原点坐标在左上角，故**DrawTexturePro()中用-BG_HEIGHT**使得画面上下颠倒，保证显示正确
+
 ### 窗口创建
 
 ```c
 InitWindow(BG_WIDTH, BG_HEIGHT, TITLE);
-SetTargetFPS(60);
 while(!WindowShouldClose()){
     BeginDrawing();
     //绘制图形界面
@@ -71,4 +100,37 @@ Texture2D texture, Rectangle srcrec, Rectangle dstrec, Vector2 origin, float rot
 ### 绘制计分板
 
 ```c
+void ui_draw_panel(Font font_small, Font font_big);
 ```
+
+绘制计分板需要分多层画出多个块，代码复杂、任务繁重，我选择放在一个函数中，其中涉及到的常量全都存储在ui.h中，这一部分需要对颜色、位置、大小、形状十分敏感，需要**对绘图函数非常熟悉**，最重要的还需要有**足够的耐心**反复调整绘图效果
+
+#### 绘出浙大校徽
+
+这一部分与绘制手牌类似，步骤是先下载logo图片，再用LoadTexture()函数载入程序中，接着绘制纹理，最后释放显存
+问题出现在窗口的缩放上，如果把logo画在画布上，缩放会使图案变成像素风，故我选择将画布贴到窗口后再单独绘制logo
+
+#### 绘出文字
+
+***raylib***原生不支持中文字体，我选择自己下载一个像素风字体：Fusion Pixel Font（缝合像素字体），作者 TakWolf，开源，OFL-1.1 授权。
+>Fusion Pixel Font字体下载地址：<https://github.com/TakWolf/fusion-pixel-font/releases>
+
+```c
+int font_cnt = 0;
+int *font_cps = LoadCodepoints(CN_TEXT, &font_cnt);
+Font font_small = LoadFontEx(FONT_PATH, 24, font_cps, font_cnt);
+Font font_big = LoadFontEx(FONT_PATH, 60, font_cps, font_cnt);
+UnloadCodepoints(font_cps);
+//---------- 字体加载检查 ----------
+if (font_small.texture.id == 0) {
+    printf("字体加载失败：%s\n", FONT_PATH);
+    CloseWindow();
+    return 1;
+}
+SetTextureFilter(font_small.texture, TEXTURE_FILTER_POINT);//缩放时优化像素字显示效果
+```
+
+上述代码中CN_TEXT是所用用到的文字所连成的字符串，font_cnt是该字符串中“码点”数量，LoadCodepoints()函数接收一个字符串和一个int，将字符串中UTF-8 编码的字符转化为Unicode码点（int），**该函数申请一块动态内存，返回该内存区的地址**，于是字符的码点存储在了font_cps指向的数组中
+接着，调用LoadFontEx(FONT_PATH, 24, font_cps, font_cnt)，==将所有码点表示的字符图案画到一个纹理上==，该函数的第二个参数表示字符在该纹理上的大小，后续画出字符便会将该纹理中的字符取出进行缩放后显示
+注：我烧出了两个字形图分别为font_small和font_big这两个字形图中字符像素数量不同，根据所需字符大小选择两种不同的字形图，保证字符的清晰度
+ps：不要忘记释放字体所用的显存
