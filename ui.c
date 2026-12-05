@@ -1,6 +1,7 @@
 #include<stdio.h>
 #include<stdlib.h>
 #include<time.h>
+#include<math.h>
 
 #include"Cards(origin).h"
 #include"ui.h"
@@ -55,14 +56,29 @@ int main(void)
     ui_fill_hand(hand);
 
 
-    
     //---------- 随机配色主题 ----------
     Theme theme = THEMES[rand() % THEME_COUNT];
     //---------- 随机卡背样式 ----------
     int back_type = rand()%9;
+
+
+
     //---------- 窗口创建 ----------
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);//允许拖动边框改大小，并开启垂直同步
     InitWindow(BG_WIDTH, BG_HEIGHT, TITLE);
-    SetTargetFPS(60);
+    SetWindowMinSize(640, 360);
+    //建立虚拟画布
+    RenderTexture2D canvas = LoadRenderTexture(BG_WIDTH, BG_HEIGHT);
+    SetTextureFilter(canvas.texture, TEXTURE_FILTER_POINT);//优化缩放时像素效果
+
+    float scale = 1.0f;//窗口大小与画布大小的比例
+    float offX = 0.0f, offY = 0.0f;//缩放后黑边大小
+
+    //---------- 浙大校徽加载 ----------
+    Texture2D zju_logo = LoadTexture("./resource/zju_logo.png");
+    if (zju_logo.id == 0) {
+        printf("logo 加载失败\n");
+    }
 
     //---------- 卡牌加载 ----------
     Texture2D card_tex[52];
@@ -112,9 +128,10 @@ int main(void)
     }
     SetTextureFilter(font_small.texture, TEXTURE_FILTER_POINT);//缩放时优化像素字显示效果
 
+
     while(!WindowShouldClose()){
-        //绘图
-        BeginDrawing();
+        //绘图，画到虚拟画布上
+        BeginTextureMode(canvas);
         ClearBackground(WHITE);
         
         //---------- 背景绘制 ----------
@@ -122,7 +139,7 @@ int main(void)
         DrawCircleGradient(CIRCLE_CENTER, RADIUS, theme.glowInner, theme.glowOuter);
 
         //---------- 计分板绘制 ----------
-        ui_draw_panel(target, score, money, round_no, plays, discards, font_small, font_big);
+        ui_draw_panel(font_small, font_big);
 
         //---------- 卡牌绘制 ----------
         for(int i = 0; i < hand_cnt; i++){
@@ -166,10 +183,40 @@ int main(void)
         
         //---------- 小丑牌槽位绘制 ----------
         ui_draw_joker();
-        EndDrawing();
-        //事件处理
-    }
+        EndTextureMode();
 
+        //将画布等比缩放贴到窗口,留出黑边
+        float window_width = (float)GetScreenWidth();
+        float window_height = (float)GetScreenHeight();
+
+        scale = fminf(window_width / BG_WIDTH, window_height / BG_HEIGHT);   //取小的比例，保证不变形
+
+        float view_width = BG_WIDTH * scale;//绘图部分的宽
+        float view_height = BG_HEIGHT * scale;//绘图部分的高
+        offX = (window_width - view_width) * 0.5f;
+        offY = (window_height - view_height) * 0.5f;
+
+        BeginDrawing();
+        {
+            ClearBackground(BLACK);
+            DrawTexturePro(
+                canvas.texture,
+                (Rectangle){ 0, 0, BG_WIDTH, -BG_HEIGHT },//加'-'颠倒y轴
+                (Rectangle){ offX, offY, view_width, view_height },
+                (Vector2){ 0, 0 }, 0.0f, WHITE);
+            //浙大校徽绘制
+            DrawTexturePro(
+                zju_logo, 
+                (Rectangle){0, 0, (float)zju_logo.width, (float)zju_logo.height},
+                (Rectangle){offX + 49*scale, offY + 612*scale, 92*scale, 92*scale},
+                (Vector2){0, 0},
+                0, BLUE);
+        }
+        EndDrawing();
+    }
+    //---------- 浙大校徽显存释放 ----------
+    if(zju_logo.id != 0)
+        UnloadTexture(zju_logo);
     //---------- 卡牌显存释放 ----------
     for(int i = 0; i < 52; i++){
         UnloadTexture(card_tex[i]);
@@ -183,16 +230,21 @@ int main(void)
     //---------- 字体显存释放 ----------
     UnloadFont(font_small);
     UnloadFont(font_big);
+
+    //---------- 虚拟画布显存释放 ----------
+    UnloadRenderTexture(canvas);
+
     CloseWindow();
     return 0;
 }
 
-void ui_draw_panel(int target, int score, int money, int round_no, int plays, int discards, Font font_small, Font font_big)
+void ui_draw_panel(Font font_small, Font font_big)
 {
     //主背景
     DrawRectangle(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_GREY_COLOR);//背景底色
     DrawRectangle(PANEL_X - EDGELINE_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
     DrawRectangle(PANEL_X + PANEL_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
+    
     //绘制目标分数控件
     DrawRectangleRounded(PANEL_TARGET_DOWN_REC, 0.1, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_TARGET_BG_REC, 0.15, 10, PANEL_BGBLUE_COLOR);
@@ -202,6 +254,7 @@ void ui_draw_panel(int target, int score, int money, int round_no, int plays, in
     DrawTextEx(font_small, "至少得分", PANEL_TARGET_TEXT_VECTOR, 24, 0, WHITE);
     DrawTextEx(font_big, TextFormat("%d",target), PANEL_TARGET_VECTOR, 48, 0, PANEL_RED_COLOR);
     DrawTextEx(font_small, TextFormat("%d $", bonus), PANEL_BONUS_VECTOR, 36, 0, PANEL_GOLD_COLOR);
+    
     //回合分数控件
     DrawRectangleRounded(PANEL_SCORE_BG_REC, 0.3, 10, PANEL_BLACK_COLOR);//下层
     DrawRectangleRounded(PANEL_SCORE_UP_REC, 0.35, 10, PANEL_GREY_COLOR);//上层
@@ -209,6 +262,7 @@ void ui_draw_panel(int target, int score, int money, int round_no, int plays, in
     DrawTextEx(font_small, "回合", PANEL_ROUND_SCORE_TEXT_VECTOR, 22, 0, WHITE);
     DrawTextEx(font_small, "分数", PANEL_SCORE_TEXT_VECTOR, 22, 0, WHITE);
     DrawTextEx(font_big, TextFormat("%d",score), PANEL_SCORE_VECTOR, 60, 0, WHITE);
+    
     //计算分数控件
     DrawRectangleRounded(PANEL_SCORE_CAL_BG_REC, 0.12, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_SCORE_CAL_LEFT_REC, 0.3, 10, PANEL_BLUE_COLOR);
@@ -217,6 +271,7 @@ void ui_draw_panel(int target, int score, int money, int round_no, int plays, in
     DrawTextEx(font_big, TextFormat("%d",chip), PANEL_CHIP_VECTOR, 54, 0, WHITE);
     DrawTextEx(font_big, "X", PANEL_X_VECTOR, 56, 0, PANEL_RED_COLOR);
     DrawTextEx(font_big, TextFormat("%d",mul), PANEL_MUL_VECTOR, 54, 0, WHITE);
+    
     //出牌弃牌控件
     DrawRectangleRounded(PANEL_PLAYCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_PLAYCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
@@ -240,6 +295,7 @@ void ui_draw_panel(int target, int score, int money, int round_no, int plays, in
 
     DrawTextEx(font_small, "回合", PANEL_ROUND_TEXT_VECTOR, 24, 0, WHITE);
     DrawTextEx(font_big, TextFormat("%d",round_no), PANEL_ROUND_VECTOR, 54, 0, PANEL_ORANGE_COLOR);
+
 }
 
 void ui_draw_joker()

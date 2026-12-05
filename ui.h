@@ -124,7 +124,7 @@ static const Vector2 BTN_DISCARD_VECTOR = {732, 607};
 #define BACK_Y 540
 
 // ---------- 绘图函数声明 ----------
-void ui_draw_panel(int target, int score, int money, int round_no, int plays, int discards, Font font_small, Font font_big);//绘制计分板
+void ui_draw_panel(Font font_small, Font font_big);//绘制计分板
 void ui_draw_joker();
 
 void ui_shuffle(Card * Deck, int n);//洗牌函数
