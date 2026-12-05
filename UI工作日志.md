@@ -69,3 +69,6 @@ Texture2D texture, Rectangle srcrec, Rectangle dstrec, Vector2 origin, float rot
 **注：在CloseWindow之前要将Texture card_tex[i]中显存释放**
 
 ### 绘制计分板
+
+```c
+```
