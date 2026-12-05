@@ -161,18 +161,18 @@ int main(void)
 
         //---------- 卡背绘制 ----------
         DrawTexturePro(
-                back_tex[back_type],
-                //纹理裁剪大小
-                (Rectangle){ 0, 0, (float)back_tex[back_type].width, (float)back_tex[back_type].height },
-                //绘制位置（左上坐标x， y， 宽， 高）
-                (Rectangle){ BACK_X, BACK_Y, CARD_TEX_WIDTH, CARD_TEX_HEIGHT },
-                //旋转中心
-                (Vector2){ 56, 76 },
-                //旋转角度
-                0,
-                //染色
-                WHITE
-            );
+            back_tex[back_type],
+            //纹理裁剪大小
+            (Rectangle){ 0, 0, (float)back_tex[back_type].width, (float)back_tex[back_type].height },
+            //绘制位置（左上坐标x， y， 宽， 高）
+            (Rectangle){ BACK_X, BACK_Y, CARD_TEX_WIDTH, CARD_TEX_HEIGHT },
+            //旋转中心
+            (Vector2){ 56, 76 },
+            //旋转角度
+            0,
+            //染色
+            WHITE
+        );
 
         //---------- 按钮绘制 ----------
         DrawRectangleRounded(BTN_PLAYCARD_REC, 0.3, 10, PANEL_BLUE_COLOR);
