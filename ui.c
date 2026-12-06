@@ -19,10 +19,16 @@ int mul = 0;//倍率
 
 int hand[HAND_SIZE];//定义手牌，代表手牌序号
 int hand_cnt = HAND_SIZE;
+int hand_selected[HAND_SIZE] = {0};//标志手牌是否被选中
 
 Card poker[52]; //定义扑克牌身份
 Card Deck[52]; //随机顺序牌库
 Card * deck_top = Deck;//洗牌时指向牌堆顶
+
+float scale = 1.0f;//窗口大小与画布大小的比例
+float offX = 0.0f, offY = 0.0f;//缩放后黑边大小
+
+Vector2 mouse_canvas_vector;//鼠标点击位置在画布上的坐标
 
 
 int main(void)
@@ -71,9 +77,6 @@ int main(void)
     RenderTexture2D canvas = LoadRenderTexture(BG_WIDTH, BG_HEIGHT);
     SetTextureFilter(canvas.texture, TEXTURE_FILTER_POINT);//优化缩放时像素效果
 
-    float scale = 1.0f;//窗口大小与画布大小的比例
-    float offX = 0.0f, offY = 0.0f;//缩放后黑边大小
-
     //---------- 浙大校徽加载 ----------
     Texture2D zju_logo = LoadTexture("./resource/zju_logo.png");
     if (zju_logo.id == 0) {
@@ -96,6 +99,7 @@ int main(void)
             return 1;
         }
     }
+    
     //---------- 卡背加载 ----------
     Texture2D back_tex[9];
     for(int i = 0; i < 9; i++){
@@ -130,7 +134,15 @@ int main(void)
 
 
     while(!WindowShouldClose()){
-        //绘图，画到虚拟画布上
+        //鼠标点击处理
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            mouse_canvas_vector = ui_screen_to_canvas(GetMousePosition());
+            //鼠标点击手牌处理
+            ui_select_hand(mouse_canvas_vector);
+        }
+        
+
+        //---------- 绘图，画到虚拟画布上 ----------
         BeginTextureMode(canvas);
         ClearBackground(WHITE);
         
@@ -142,22 +154,7 @@ int main(void)
         ui_draw_panel(font_small, font_big);
 
         //---------- 卡牌绘制 ----------
-        for(int i = 0; i < hand_cnt; i++){
-            if(hand[i] < 0 || hand[i] >= 52) continue; //越界保护
-            DrawTexturePro(
-                card_tex[hand[i]],
-                //纹理裁剪大小
-                (Rectangle){ 0, 0, (float)card_tex[hand[i]].width, (float)card_tex[hand[i]].height },
-                //绘制位置（左上坐标x， y， 宽， 高）
-                (Rectangle){ HAND_LEFT_GAP + i*HAND_STEP, HAND_UP_GAP + ARC*(i - (hand_cnt - 1)/2)*(i - (hand_cnt - 1)/2), CARD_TEX_WIDTH, CARD_TEX_HEIGHT },
-                //旋转中心
-                (Vector2){ 56, 76 },
-                //旋转角度
-                TILT*(i - (hand_cnt - 1)/2),
-                //染色
-                WHITE
-            );
-        }        
+        ui_draw_hand(card_tex);
 
         //---------- 卡背绘制 ----------
         DrawTexturePro(
@@ -190,7 +187,6 @@ int main(void)
         float window_height = (float)GetScreenHeight();
 
         scale = fminf(window_width / BG_WIDTH, window_height / BG_HEIGHT);   //取小的比例，保证不变形
-
         float view_width = BG_WIDTH * scale;//绘图部分的宽
         float view_height = BG_HEIGHT * scale;//绘图部分的高
         offX = (window_width - view_width) * 0.5f;
@@ -238,7 +234,13 @@ int main(void)
     return 0;
 }
 
-void ui_draw_panel(Font font_small, Font font_big)
+void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color)
+{
+    float text_width = MeasureTextEx(font, s, fontsize, 0).x;
+    DrawTextEx(font, s, (Vector2){vector.x - text_width/2.0, vector.y}, fontsize, spacing, color);
+}
+
+void ui_draw_panel(Font font_small, Font font_big)//计分板绘制
 {
     //主背景
     DrawRectangle(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_GREY_COLOR);//背景底色
@@ -252,8 +254,8 @@ void ui_draw_panel(Font font_small, Font font_big)
     DrawRectangleRounded(PANEL_TARGET_BAR_REC, 0.35, 10, PANEL_BLUE_COLOR);
 
     DrawTextEx(font_small, "至少得分", PANEL_TARGET_TEXT_VECTOR, 24, 0, WHITE);
-    DrawTextEx(font_big, TextFormat("%d",target), PANEL_TARGET_VECTOR, 48, 0, PANEL_RED_COLOR);
-    DrawTextEx(font_small, TextFormat("%d $", bonus), PANEL_BONUS_VECTOR, 36, 0, PANEL_GOLD_COLOR);
+    ui_draw_text_center(font_big, TextFormat("%d",target), PANEL_TARGET_VECTOR, 48, 0, PANEL_RED_COLOR);
+    ui_draw_text_center(font_small, TextFormat("%d $", bonus), PANEL_BONUS_VECTOR, 36, 0, PANEL_GOLD_COLOR);
     
     //回合分数控件
     DrawRectangleRounded(PANEL_SCORE_BG_REC, 0.3, 10, PANEL_BLACK_COLOR);//下层
@@ -261,16 +263,16 @@ void ui_draw_panel(Font font_small, Font font_big)
 
     DrawTextEx(font_small, "回合", PANEL_ROUND_SCORE_TEXT_VECTOR, 22, 0, WHITE);
     DrawTextEx(font_small, "分数", PANEL_SCORE_TEXT_VECTOR, 22, 0, WHITE);
-    DrawTextEx(font_big, TextFormat("%d",score), PANEL_SCORE_VECTOR, 60, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d",score), PANEL_SCORE_VECTOR, 60, 0, WHITE);
     
     //计算分数控件
     DrawRectangleRounded(PANEL_SCORE_CAL_BG_REC, 0.12, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_SCORE_CAL_LEFT_REC, 0.3, 10, PANEL_BLUE_COLOR);
     DrawRectangleRounded(PANEL_SCORE_CAL_RIGHT_REC, 0.3, 10, PANEL_RED_COLOR);
     
-    DrawTextEx(font_big, TextFormat("%d",chip), PANEL_CHIP_VECTOR, 54, 0, WHITE);
+    ui_draw_text_center(font_small, TextFormat("%d",chip), PANEL_CHIP_VECTOR, 36, 0, WHITE);
     DrawTextEx(font_big, "X", PANEL_X_VECTOR, 56, 0, PANEL_RED_COLOR);
-    DrawTextEx(font_big, TextFormat("%d",mul), PANEL_MUL_VECTOR, 54, 0, WHITE);
+    ui_draw_text_center(font_small, TextFormat("%d",mul), PANEL_MUL_VECTOR, 36, 0, WHITE);
     
     //出牌弃牌控件
     DrawRectangleRounded(PANEL_PLAYCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
@@ -279,28 +281,91 @@ void ui_draw_panel(Font font_small, Font font_big)
     DrawRectangleRounded(PANEL_DISCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
 
     DrawTextEx(font_small, "出牌", PANEL_PLAY_VECTOR, 24, 0, WHITE);
-    DrawTextEx(font_big, TextFormat("%d",plays), PANEL_PLAY_CNT_VECTOR, 48, 0, PANEL_BLUE_COLOR);
+    ui_draw_text_center(font_big, TextFormat("%d",plays), PANEL_PLAY_CNT_VECTOR, 48, 0, PANEL_BLUE_COLOR);
     DrawTextEx(font_small, "弃牌", PANEL_DISCARD_VECTOR, 24, 0, WHITE);
-    DrawTextEx(font_big, TextFormat("%d",discards), PANEL_DISCARD_CNT_VECTOR, 48, 0, PANEL_RED_COLOR);
+    ui_draw_text_center(font_big, TextFormat("%d",discards), PANEL_DISCARD_CNT_VECTOR, 48, 0, PANEL_RED_COLOR);
 
     //金币控件
     DrawRectangleRounded(PANEL_MONEY_REC, 0.2, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_MONEY_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
 
-    DrawTextEx(font_big, TextFormat("$ %d",money), PANEL_MONEY_VECTOR, 60, 0, PANEL_GOLD_COLOR);
+    ui_draw_text_center(font_big, TextFormat("$ %d",money), PANEL_MONEY_VECTOR, 60, 0, PANEL_GOLD_COLOR);
 
     //游戏流程控件
     DrawRectangleRounded(PANEL_ROUND_REC, 0.22, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_ROUND_UP_REC, 0.35, 10, PANEL_GREY_COLOR);
 
     DrawTextEx(font_small, "回合", PANEL_ROUND_TEXT_VECTOR, 24, 0, WHITE);
-    DrawTextEx(font_big, TextFormat("%d",round_no), PANEL_ROUND_VECTOR, 54, 0, PANEL_ORANGE_COLOR);
+    ui_draw_text_center(font_big, TextFormat("%d",round_no), PANEL_ROUND_VECTOR, 54, 0, PANEL_ORANGE_COLOR);
 
 }
 
-void ui_draw_joker()
+void ui_draw_hand(Texture2D * card_tex)//卡牌绘制
+{
+    //---------- 卡牌绘制 ----------
+    for(int i = 0; i < hand_cnt; i++){
+        if(hand[i] < 0 || hand[i] >= 52) continue; //越界保护
+        float hand_center_index = (hand_cnt - 1) * 0.5f;//相对偏移中心
+        DrawTexturePro(
+            card_tex[hand[i]],
+            //纹理裁剪大小
+            (Rectangle){ 0, 0, (float)card_tex[hand[i]].width, (float)card_tex[hand[i]].height },
+            //绘制位置（左上坐标x， y， 宽， 高）
+            ui_hand_rec(i),
+            //旋转中心
+            (Vector2){ 56, 76 },
+            //旋转角度
+            TILT*(i - hand_center_index),
+            //染色
+            WHITE
+        );
+        //DrawRectangleLinesEx(ui_hand_rec(i), 1, RED);
+        //DrawRectangleLinesEx(ui_view_hand_rec(i), 1, RED);
+    }
+}
+
+void ui_draw_joker()//小丑牌绘制
 {
     DrawRectangleRounded(JOKER_SLOT_REC, 0.15, 10, JOKER_SLOT_COLOR);   
+}
+
+Vector2 ui_screen_to_canvas(Vector2 mouse_screen_vector)//将鼠标点击坐标转换到画布上对应位置坐标
+{
+    Vector2 mouse_canvas_vector;
+    mouse_canvas_vector.x = (mouse_screen_vector.x - offX)/scale;
+    mouse_canvas_vector.y = (mouse_screen_vector.y - offY)/scale;
+    if (mouse_canvas_vector.x < 0 || mouse_canvas_vector.x >= BG_WIDTH || mouse_canvas_vector.y < 0 || mouse_canvas_vector.y >= BG_HEIGHT)
+        mouse_canvas_vector = (Vector2){-1, -1};
+    return mouse_canvas_vector;
+}
+
+Rectangle ui_hand_rec(int i)//算出手牌真实位置
+{
+    float hand_center_index = (hand_cnt - 1) * 0.5f;//相对偏移中心
+    return (Rectangle){
+        HAND_LEFT_GAP + i*HAND_STEP,
+        HAND_UP_GAP + ARC*(i - hand_center_index)*(i - hand_center_index) - (hand_selected[i] ? HAND_LIFT : 0),
+        CARD_TEX_WIDTH,
+        CARD_TEX_HEIGHT
+    };
+}
+
+Rectangle ui_view_hand_rec(int i)//算出手牌显示位置
+{
+    Rectangle r = ui_hand_rec(i);
+    r.x -= CARD_TEX_WIDTH  / 2.0f;
+    r.y -= CARD_TEX_HEIGHT / 2.0f;
+    return r;
+}
+
+void ui_select_hand(Vector2 mouse_canvas_vector)//点击手牌处理,注：判定矩形是竖直的，会有略微误差
+{
+    for(int i = hand_cnt - 1; i >= 0; i--){//从右往左循环，先判断鼠标是否点击到上层手牌
+        if(CheckCollisionPointRec(mouse_canvas_vector, ui_view_hand_rec(i))){
+            hand_selected[i] = !hand_selected[i];
+            break;//点击到上层手牌后退出循环，防止重复选牌
+        }
+    }
 }
 
 void ui_shuffle(Card * Deck, int n)//洗牌函数

@@ -61,45 +61,44 @@ static const Rectangle PANEL_TARGET_UP_REC = {125, 70, 130, 95};
 static const Rectangle PANEL_TARGET_BAR_REC = {42, 14, 224, 32};//顶端横条
 static const Color PANEL_BGBLUE_COLOR = {13, 59, 97, 250};
 static const Vector2 PANEL_TARGET_TEXT_VECTOR = {158, 75};
-static const Vector2 PANEL_TARGET_VECTOR = {167, 91};
-static const Vector2 PANEL_BONUS_VECTOR = {173, 131};
+static const Vector2 PANEL_TARGET_VECTOR = {190, 91};
+static const Vector2 PANEL_BONUS_VECTOR = {190, 131};
 //回合分数控件
 static const Rectangle PANEL_SCORE_BG_REC = {38, 198, 232, 58};
 static const Rectangle PANEL_SCORE_UP_REC = {88, 204, 174, 46};
 static const Color PANEL_BLACK_COLOR = {22, 33, 35, 255};//控件上层颜色
 static const Vector2 PANEL_ROUND_SCORE_TEXT_VECTOR = {48, 205};
 static const Vector2 PANEL_SCORE_TEXT_VECTOR = {48, 227};
-static const Vector2 PANEL_SCORE_VECTOR = {165, 196};
+static const Vector2 PANEL_SCORE_VECTOR = {176, 196};
 //计算分数控件
 static const Rectangle PANEL_SCORE_CAL_BG_REC = {38, 264, 232, 149};
 static const Rectangle PANEL_SCORE_CAL_LEFT_REC = {48, 338, 86, 64};
 static const Rectangle PANEL_SCORE_CAL_RIGHT_REC = {174, 338, 86, 64};
 static const Color PANEL_BLUE_COLOR = {0, 144, 253, 255};//左侧筹码蓝
 static const Color PANEL_RED_COLOR = {254, 74, 64, 255};//右侧倍率红
-static const Vector2 PANEL_CHIP_VECTOR = {84, 342};//筹码位置
+static const Vector2 PANEL_CHIP_VECTOR = {93, 351};//筹码位置
 static const Vector2 PANEL_X_VECTOR = {142, 342};
-static const Vector2 PANEL_MUL_VECTOR = {208, 342};//倍率位置
+static const Vector2 PANEL_MUL_VECTOR = {218, 351};//倍率位置
 //出牌弃牌控件
 static const Rectangle PANEL_PLAYCARD_REC = {43, 421, 100, 85};
 static const Rectangle PANEL_PLAYCARD_UP_REC = {49, 448, 88, 50};
 static const Rectangle PANEL_DISCARD_REC = {165, 421, 100, 85};
 static const Rectangle PANEL_DISCARD_UP_REC = {171, 448, 88, 50};
 static const Vector2 PANEL_PLAY_VECTOR = {77, 422};
-static const Vector2 PANEL_PLAY_CNT_VECTOR = {87, 449};
+static const Vector2 PANEL_PLAY_CNT_VECTOR = {95, 449};
 static const Vector2 PANEL_DISCARD_VECTOR = {200, 422};
-static const Vector2 PANEL_DISCARD_CNT_VECTOR = {209, 449};
+static const Vector2 PANEL_DISCARD_CNT_VECTOR = {218, 449};
 //金币控件
 static const Rectangle PANEL_MONEY_REC = {38, 514, 232, 80};
 static const Rectangle PANEL_MONEY_UP_REC = {48, 522, 212, 64};
 static const Color PANEL_GOLD_COLOR = {240, 190, 60, 255};
-
-static const Vector2 PANEL_MONEY_VECTOR = {123, 524};
+static const Vector2 PANEL_MONEY_VECTOR = {154, 524};
 //游戏流程控件
 static const Rectangle PANEL_ROUND_REC = {160, 602, 110, 110};
 static const Rectangle PANEL_ROUND_UP_REC = {166, 641, 98, 63};
 static const Color PANEL_ORANGE_COLOR = {240, 150, 60, 255};
 static const Vector2 PANEL_ROUND_TEXT_VECTOR = {199, 610};
-static const Vector2 PANEL_ROUND_VECTOR = {208, 645};
+static const Vector2 PANEL_ROUND_VECTOR = {217, 645};
 // ---------- 手牌信息 ----------
 #define CARD_TEX_WIDTH 112
 #define CARD_TEX_HEIGHT 152
@@ -123,9 +122,20 @@ static const Vector2 BTN_DISCARD_VECTOR = {732, 607};
 #define BACK_X 1160
 #define BACK_Y 540
 
-// ---------- 绘图函数声明 ----------
+// ---------- 事件处理 ----------
+#define HAND_LIFT 25//手牌被选中时上浮量
+
+// ---------- 函数声明 ----------
+//绘图函数
 void ui_draw_panel(Font font_small, Font font_big);//绘制计分板
 void ui_draw_joker();
+void ui_draw_hand(Texture2D * card_tex);//卡牌绘制
+
+//事件处理函数
+Vector2 ui_screen_to_canvas(Vector2 mouse_screen_vector);//将鼠标点击坐标转换到画布上对应位置坐标
+Rectangle ui_hand_rec(int i);//算出真实手牌位置
+Rectangle ui_view_hand_rec(int i);//算出手牌显示位置
+void ui_select_hand(Vector2 mouse_canvas_vector);//点击手牌处理,注：判定矩形是竖直的，会有略微误差
 
 void ui_shuffle(Card * Deck, int n);//洗牌函数
 void ui_fill_hand(int * hand);//抽牌至手牌上限
