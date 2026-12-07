@@ -137,8 +137,13 @@ int main(void)
         //鼠标点击处理
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             mouse_canvas_vector = ui_screen_to_canvas(GetMousePosition());
-            //鼠标点击手牌处理
-            ui_select_hand(mouse_canvas_vector);
+            if(CheckCollisionPointRec(mouse_canvas_vector, BTN_PLAYCARD_REC)){//出牌
+
+            }else if(CheckCollisionPointRec(mouse_canvas_vector, BTN_DISCARD_REC)){//弃牌
+
+            }else{
+                ui_select_hand(mouse_canvas_vector);//鼠标点击手牌判断
+            }
         }
         
 
@@ -157,19 +162,7 @@ int main(void)
         ui_draw_hand(card_tex);
 
         //---------- 卡背绘制 ----------
-        DrawTexturePro(
-            back_tex[back_type],
-            //纹理裁剪大小
-            (Rectangle){ 0, 0, (float)back_tex[back_type].width, (float)back_tex[back_type].height },
-            //绘制位置（左上坐标x， y， 宽， 高）
-            (Rectangle){ BACK_X, BACK_Y, CARD_TEX_WIDTH, CARD_TEX_HEIGHT },
-            //旋转中心
-            (Vector2){ 56, 76 },
-            //旋转角度
-            0,
-            //染色
-            WHITE
-        );
+        ui_draw_back(back_tex[back_type]);
 
         //---------- 按钮绘制 ----------
         DrawRectangleRounded(BTN_PLAYCARD_REC, 0.3, 10, PANEL_BLUE_COLOR);
@@ -234,7 +227,7 @@ int main(void)
     return 0;
 }
 
-void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color)
+void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color)//居中打印文字
 {
     float text_width = MeasureTextEx(font, s, fontsize, 0).x;
     DrawTextEx(font, s, (Vector2){vector.x - text_width/2.0, vector.y}, fontsize, spacing, color);
@@ -322,6 +315,23 @@ void ui_draw_hand(Texture2D * card_tex)//卡牌绘制
         //DrawRectangleLinesEx(ui_hand_rec(i), 1, RED);
         //DrawRectangleLinesEx(ui_view_hand_rec(i), 1, RED);
     }
+}
+
+void ui_draw_back(Texture2D back_tex)//卡背绘制
+{
+    DrawTexturePro(
+        back_tex,
+        //纹理裁剪大小
+        (Rectangle){ 0, 0, (float)back_tex.width, (float)back_tex.height },
+        //绘制位置（左上坐标x， y， 宽， 高）
+        (Rectangle){ BACK_X, BACK_Y, CARD_TEX_WIDTH, CARD_TEX_HEIGHT },
+        //旋转中心
+        (Vector2){ 56, 76 },
+        //旋转角度
+        0,
+        //染色
+        WHITE
+    );
 }
 
 void ui_draw_joker()//小丑牌绘制

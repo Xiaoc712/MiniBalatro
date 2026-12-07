@@ -127,9 +127,11 @@ static const Vector2 BTN_DISCARD_VECTOR = {732, 607};
 
 // ---------- 函数声明 ----------
 //绘图函数
+void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color);//居中打印文字
 void ui_draw_panel(Font font_small, Font font_big);//绘制计分板
 void ui_draw_joker();
 void ui_draw_hand(Texture2D * card_tex);//卡牌绘制
+void ui_draw_back(Texture2D back_tex);//卡背绘制
 
 //事件处理函数
 Vector2 ui_screen_to_canvas(Vector2 mouse_screen_vector);//将鼠标点击坐标转换到画布上对应位置坐标
