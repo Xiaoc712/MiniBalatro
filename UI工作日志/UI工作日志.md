@@ -6,49 +6,34 @@
 
 ## 绘图
 
-### 窗口缩放
+### 可缩放窗口创建
 
 ***raylib***中创建的窗口默认是固定的，无法拖动、无法缩放
 
 ```c
-SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
-RenderTexture2D canvas = LoadRenderTexture(BG_WIDTH, BG_HEIGHT);
-SetTextureFilter(canvas.texture, TEXTURE_FILTER_POINT);//优化缩放时像素效果
-...
-BeginTextureMode(canvas);
-...
-EndTextureMode();
-...
-BeginDrawing();
-{
-    ClearBackground(BLACK);
-    DrawTexturePro(
-        canvas.texture,
-        (Rectangle){ 0, 0, BG_WIDTH, -BG_HEIGHT },//加'-'颠倒y轴
-        (Rectangle){ offX, offY, view_width, view_height },
-        (Vector2){ 0, 0 }, 0.0f, WHITE);
-}
-EndDrawing();
-UnloadRenderTexture(canvas);
-
-```
-
-上述代码先创建一个了一个虚拟画布，将绘图全部画在画布上，随后将画布按比例缩放并贴在窗口上，最后关闭窗口之前释放画布显存
-注：垂直同步增强帧率和画面的稳定性、SetTextureFilter()可以优化缩放时像素画风的保持、画布中原点坐标在左下角，而窗口中原点坐标在左上角，故**DrawTexturePro()中用-BG_HEIGHT**使得画面上下颠倒，保证显示正确
-
-### 窗口创建
-
-```c
+Camera2D camera = {0};
 InitWindow(BG_WIDTH, BG_HEIGHT, TITLE);
 while(!WindowShouldClose()){
+    //算缩放
+    float window_width  = (float)GetScreenWidth();
+    float window_height = (float)GetScreenHeight();
+    camera.zoom = fminf(window_width / BG_WIDTH, window_height / BG_HEIGHT);
+    camera.offset  = (Vector2){
+        (window_width  - BG_WIDTH  * camera.zoom) * 0.5f,
+        (window_height - BG_HEIGHT * camera.zoom) * 0.5f
+    };
     BeginDrawing();
-    //绘制图形界面
+    ClearBackground(BLACK);
+    BeginMode2D(camera);
+    ...
+    EndMode2D();
     EndDrawing();
 }
 CloseWindow();
 ```
 
-调用InitWindow函数创建窗口，该函数只会画一帧然后立刻执行CloseWindow结束，故使用while循环，在未接收到关闭窗口指令时保持窗口打开状态
+上述代码中创建了一个Camera2D结构体，在Mode2D模式中，世界坐标会被按比例转换为窗口坐标，以此实现窗口缩放
+>实现原理：**screen = (world - target) * zoom + offset**
 
 ### 绘制背景
 
@@ -151,22 +136,19 @@ void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsi
 
 ### 坐标转换
 
-我们用鼠标点击屏幕，可以通过**GetMousePosition()**来获取鼠标当前位置，但是当点获取的坐标是相对于游戏窗口的坐标，我们需要将**窗口坐标转换为虚拟画布坐标**，便于我们做事件判断
-
 ```c
-Vector2 ui_screen_to_canvas(Vector2 mouse_screen_vector)
+Vector2 ui_screen_to_world(Vector2 mouse_screen_vector)
 {
-    Vector2 mouse_canvas_vector;
-    mouse_canvas_vector.x = (mouse_screen_vector.x - offX)/scale;
-    mouse_canvas_vector.y = (mouse_screen_vector.y - offY)/scale;
-    if (mouse_canvas_vector.x < 0 || mouse_canvas_vector.x >= BG_WIDTH || mouse_canvas_vector.y < 0 || mouse_canvas_vector.y >= BG_HEIGHT)
-        mouse_canvas_vector = (Vector2){-1, -1};
-    return mouse_canvas_vector;
+    Vector2 mouse_world_vector = GetScreenToWorld2D(mouse_screen_vector, camera);
+    
+    if (mouse_world_vector.x < 0 || mouse_world_vector.x >= BG_WIDTH || mouse_world_vector.y < 0 || mouse_world_vector.y >= BG_HEIGHT)
+        mouse_world_vector = (Vector2){-1, -1};
+    return mouse_world_vector;
 }
 ```
 
-考虑如上代码offX,offY代表窗口黑边宽度，scale是游戏窗口与虚拟画布大小比例，显然上述函数即可完成所需的坐标转换
-注：当鼠标点击到黑边范围时，返回（-1，-1），防止后续坐标误判
+上述函数将屏幕坐标转换为世界坐标，并对坐标位置做出判断，点在黑边上或窗口外面不做处理
+>实现原理：**world = (screen - offset) / zoom + target**
 
 ### 点击手牌处理
 

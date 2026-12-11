@@ -39,7 +39,7 @@ static const char *RANK_NAME[13] = { "2","3","4","5","6","7","8","9","10","J","Q
 // ---------- 字体加载信息 ----------
 #define FONT_PATH "./resource/font/fusion-pixel-12px-proportional-zh_hans.ttf"
 static const char *CN_TEXT =
-    "目标分数出牌弃牌金币回合剩余牌堆小丑购买下一关通关失败继续开始商店至少得分奖励"
+    "目标分数出牌弃牌金币回合剩余牌堆小丑购买下一关通关失败继续开始商店至少得分奖励理牌"
     "0123456789/$:()+- "
     "，。：；！？、（）【】·…—"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -103,24 +103,29 @@ static const Vector2 PANEL_ROUND_VECTOR = {217, 645};
 #define CARD_TEX_WIDTH 112
 #define CARD_TEX_HEIGHT 152
 #define HAND_STEP 84//手牌间距
-#define HAND_LEFT_GAP 380//手牌与两边侧边距
-#define HAND_UP_GAP 470//手牌与顶端距离
+#define HAND_LEFT_GAP 390//手牌与两边侧边距
+#define HAND_UP_GAP 495//手牌与顶端距离
 #define ARC 2.2 //弧形系数
 #define TILT 2.5 //旋转系数
 
 // ---------- 小丑牌绘制 ----------
-static const Rectangle JOKER_SLOT_REC = {376, 40, 596, 152};
+static const Rectangle JOKER_SLOT_REC = {386, 24, 596, 152};
 static const Color JOKER_SLOT_COLOR = {255, 255, 255, 14};
 
 // ---------- 出牌弃牌按钮 ----------
-static const Rectangle BTN_PLAYCARD_REC = {510, 600, 140, 65};
-static const Rectangle BTN_DISCARD_REC = {694, 600, 140, 65};
-static const Vector2 BTN_PLAY_VECTOR = {548, 607};
-static const Vector2 BTN_DISCARD_VECTOR = {732, 607};
+static const Rectangle BTN_PLAYCARD_REC = {480, 615, 140, 65};
+static const Rectangle BTN_DISCARD_REC = {744, 615, 140, 65};
+static const Vector2 BTN_PLAY_VECTOR = {518, 622};
+static const Vector2 BTN_DISCARD_VECTOR = {782, 622};
+#define BTN_CENTER_X  682//两个按钮中心
+
+// ---------- 理牌按钮 ----------
+static const Rectangle BTN_SORT_REC = {642, 625, 80, 45};
+static const Color BTN_SORT_COLOR = {250, 146, 0, 255};
 
 // ---------- 卡背信息 ----------
 #define BACK_X 1160
-#define BACK_Y 540
+#define BACK_Y 580
 
 // ---------- 事件处理 ----------
 #define HAND_LIFT 25//手牌被选中时上浮量
@@ -128,17 +133,26 @@ static const Vector2 BTN_DISCARD_VECTOR = {732, 607};
 // ---------- 函数声明 ----------
 //绘图函数
 void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color);//居中打印文字
-void ui_draw_panel(Font font_small, Font font_big);//绘制计分板
-void ui_draw_joker();
-void ui_draw_hand(Texture2D * card_tex);//卡牌绘制
+void ui_draw_panel();//绘制计分板
+void ui_draw_joker();//小丑牌绘制
+void ui_draw_hand();//卡牌绘制
+void ui_draw_play();//出牌绘制
 void ui_draw_back(Texture2D back_tex);//卡背绘制
+void ui_draw_btn();//出牌弃牌按钮绘制
+void ui_draw_sort_btn();//理牌按钮绘制
+
 
 //事件处理函数
-Vector2 ui_screen_to_canvas(Vector2 mouse_screen_vector);//将鼠标点击坐标转换到画布上对应位置坐标
+Vector2 ui_screen_to_world(Vector2 mouse_screen_vector);//将鼠标点击坐标转换到画布上对应位置坐标
 Rectangle ui_hand_rec(int i);//算出真实手牌位置
 Rectangle ui_view_hand_rec(int i);//算出手牌显示位置
-void ui_select_hand(Vector2 mouse_canvas_vector);//点击手牌处理,注：判定矩形是竖直的，会有略微误差
+void ui_select_hand(Vector2 mouse_world_vector);//点击手牌处理,注：判定矩形是竖直的，会有略微误差
 
+void ui_sort_suit_card(int cnt, int *v);//按花色排序
+void ui_sort_rank_card(int cnt, int *v);//按点数排序
+void ui_remove_hand();//将剩余手牌整理到左边
+int ui_play();//出牌处理
+int ui_discards();//弃牌处理
 void ui_shuffle(Card * Deck, int n);//洗牌函数
-void ui_fill_hand(int * hand);//抽牌至手牌上限
+void ui_fill_one_hand(int * hand);//抽一张牌
 #endif
