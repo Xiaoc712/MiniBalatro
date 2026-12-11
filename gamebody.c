@@ -1,7 +1,7 @@
 #include<stdio.h>
 
 
-#include"cards.h"
+#include"Cards(origin).h"
 
 int money = 4;
 int cards_left = 52;
@@ -11,7 +11,7 @@ int target = 300;/*初始化数据*/
 
 
 char command;
-int card_chosen[CHOSEN_MAX];/*选择的牌数组*/
+int card_chosen[CHOSEN_MAX];/*数组元素表示选择的牌的序号*/
 int card_hand[HAND_SIZE];/*手牌数组*/
 char input_line[128];/*原始输入*/
 int chose_num;/*选择的待操作牌数*/
