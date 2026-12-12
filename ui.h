@@ -39,7 +39,7 @@ static const char *RANK_NAME[13] = { "2","3","4","5","6","7","8","9","10","J","Q
 // ---------- 字体加载信息 ----------
 #define FONT_PATH "./resource/font/fusion-pixel-12px-proportional-zh_hans.ttf"
 static const char *CN_TEXT =
-    "目标分数出牌弃牌金币回合剩余牌堆小丑购买下一关通关失败继续开始商店至少得分奖励理牌"
+    "目标分数出牌弃牌金币回合剩余牌堆小丑购买下一关通关失败继续开始游戏商店至少得分奖励理牌"
     "0123456789/$:()+- "
     "，。：；！？、（）【】·…—"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -112,6 +112,8 @@ static const Vector2 PANEL_ROUND_VECTOR = {217, 645};
 static const Rectangle JOKER_SLOT_REC = {386, 24, 596, 152};
 static const Color JOKER_SLOT_COLOR = {255, 255, 255, 14};
 
+// ---------- 开始游戏按钮 ----------
+static const Rectangle BTN_START_REC = {540, 470, 200, 70};
 // ---------- 出牌弃牌按钮 ----------
 static const Rectangle BTN_PLAYCARD_REC = {480, 615, 140, 65};
 static const Rectangle BTN_DISCARD_REC = {744, 615, 140, 65};
@@ -132,6 +134,7 @@ static const Color BTN_SORT_COLOR = {250, 146, 0, 255};
 
 // ---------- 函数声明 ----------
 //绘图函数
+void ui_load_resource();//资源加载
 void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color);//居中打印文字
 void ui_draw_panel();//绘制计分板
 void ui_draw_joker();//小丑牌绘制
@@ -155,4 +158,6 @@ int ui_play();//出牌处理
 int ui_discards();//弃牌处理
 void ui_shuffle(Card * Deck, int n);//洗牌函数
 int ui_fill_one_hand();//抽一张牌
+void ui_start_new_game(void);//初始化函数
+
 #endif
