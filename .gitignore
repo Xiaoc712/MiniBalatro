@@ -6,3 +6,9 @@ resource/poker_card2/
 # 暂时不上传：poker_card1 下除 PNG 以外的素材
 resource/poker_card1/*
 !resource/poker_card1/PNG/
+
+# 游戏实际用到的音效（其余 Bonus 素材不上传）
+!resource/poker_card1/Bonus/
+resource/poker_card1/Bonus/*
+!resource/poker_card1/Bonus/cardSlide2.ogg
+!resource/poker_card1/Bonus/cardPlace1.ogg
