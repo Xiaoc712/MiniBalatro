@@ -154,5 +154,5 @@ void ui_remove_hand();//将剩余手牌整理到左边
 int ui_play();//出牌处理
 int ui_discards();//弃牌处理
 void ui_shuffle(Card * Deck, int n);//洗牌函数
-void ui_fill_one_hand(int * hand);//抽一张牌
+int ui_fill_one_hand();//抽一张牌
 #endif

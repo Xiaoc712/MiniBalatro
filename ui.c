@@ -33,6 +33,8 @@ Card * deck_top = Deck;//洗牌时指向牌堆顶
 Camera2D camera = {0};//建立摄像机
 Texture2D card_tex[52];//卡牌纹理
 Texture2D back_tex[9];//卡背纹理
+Sound hand_fill_sound;//补牌音效
+Sound card_play_sound;//出牌音效
 Font font_small;//字体
 Font font_big;
 
@@ -79,11 +81,11 @@ int main(void)
     //---------- 随机卡背样式 ----------
     int back_type = rand()%9;
 
-
     //---------- 窗口创建 ----------
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);//允许拖动边框改大小，并开启垂直同步
     InitWindow(BG_WIDTH, BG_HEIGHT, TITLE);
     SetWindowMinSize(640, 360);
+    InitAudioDevice();//播放音效
     
     //---------- 浙大校徽加载 ----------
     Texture2D zju_logo = LoadTexture("./resource/zju_logo.png");
@@ -136,6 +138,15 @@ int main(void)
         CloseWindow();
         return 1;
     }
+    //---------- 音效加载 ----------
+    hand_fill_sound = LoadSound("./resource/poker_card1/Bonus/cardSlide2.ogg");
+    card_play_sound = LoadSound("./resource/poker_card1/Bonus/cardPlace1.ogg");
+    SetSoundVolume(hand_fill_sound, 0.40f);
+    SetSoundVolume(card_play_sound, 0.40f);
+    //音效加载检查
+    if(hand_fill_sound.frameCount == 0 || card_play_sound.frameCount == 0)
+        printf("音效加载失败\n");
+
     SetTextureFilter(font_small.texture, TEXTURE_FILTER_POINT);//缩放时优化像素字显示效果
 
 
@@ -162,11 +173,11 @@ int main(void)
                     btn_discard_flash = 0.15;
                 }
             }else if(CheckCollisionPointRec(mouse_world_vector, BTN_SORT_REC)){//理牌
-                btn_sort_flash = 0.15;
+                btn_sort_flash = 0.15;//理牌按钮闪光
                 ui_sort_suit_card(hand_cnt, hand);
                 ui_sort_rank_card(hand_cnt, hand);
-                hand_show_cnt = 0;
-                hand_sort_show_timer = 0;
+                hand_show_cnt = 0;//点击理牌后，展示手牌清空
+                hand_sort_show_timer = 0;//补牌间隔清零
                 for (int i = 0; i < HAND_SIZE; i++)//排序后清空选中，防止错位
                     hand_selected[i] = 0;
             }else{
@@ -193,7 +204,8 @@ int main(void)
             hand_sort_show_timer += GetFrameTime();
             if(hand_sort_show_timer >= 0.1) {
                 hand_show_cnt++;
-                hand_sort_show_timer = 0;
+                PlaySound(hand_fill_sound);
+                hand_sort_show_timer = 0;//理牌时间间隔清零
             }
         }
 
@@ -201,8 +213,8 @@ int main(void)
             selected_cnt = 0;
             card_play_elapsed = 0;
         }
-        if(hand_refill_timer >= 0.1){
-            ui_fill_one_hand(hand);
+        if(hand_refill_timer >= 0.1){//经过补牌间隔时间，开始补牌
+            ui_fill_one_hand();
             hand_refill_timer = 0;//重新计时
         }
         
@@ -260,6 +272,11 @@ int main(void)
     UnloadFont(font_small);
     UnloadFont(font_big);
 
+    //---------- 音效释放 ----------
+    UnloadSound(hand_fill_sound);
+    UnloadSound(card_play_sound);
+    
+    CloseAudioDevice();
     CloseWindow();
     return 0;
 }
@@ -458,7 +475,7 @@ void ui_remove_hand()//将剩余手牌整理到左边
     for(int i = k; i < hand_cnt; i++){//将右侧位置设为-1
         hand[i] = -1;
     }
-    hand_cnt = k;//现在剩余手牌数目
+    hand_show_cnt = hand_cnt = k;//现在剩余手牌数目
 }
 
 int ui_play()//出牌处理
@@ -568,16 +585,17 @@ void ui_sort_rank_card(int cnt, int *v)//按点数排序
     }
 }
 
-void ui_fill_one_hand(int * hand)//抽一张牌
+int ui_fill_one_hand()//抽一张牌
 {   
     for(int i = 0; i < HAND_SIZE; i++){
         if (deck_top >= Deck + 52)//牌堆空了，牌堆顶指针指到外面
-            return;
+            return false;
         if(hand[i] == -1){//找第一个空位
             hand[i] = 4*deck_top->rank + deck_top->suit;
             deck_top++;
             hand_cnt++;
-            return;
+            return true;
         }
     }
+    return false;//手牌已满，未进入循环
 }
