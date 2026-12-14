@@ -1,58 +1,81 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "Build Mini Balatro",
-			"type": "shell",
-			"command": "D:/mingw64/bin/gcc.exe",
-			"args": [
-				"-std=c11",
-				"-Wall",
-				"-Wextra",
-				"-g",
-				"-O0",
-				"main.c",
-				"-I",
-				"D:/C/C_tools/raylib_6.2/include",
-				"-o",
-				"mini-balatro.exe",
-				"-L",
-				"D:/C/C_tools/raylib_6.2/lib",
-				"-lraylib",
-				"-lopengl32",
-				"-lgdi32",
-				"-lwinmm"
-			],
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"group": {
-				"kind": "build",
-				"isDefault": true
-			},
-			"presentation": {
-				"reveal": "always",
-				"clear": true,
-				"echo": true
-			},
-			"problemMatcher": [
-				"$gcc"
-			],
-			"detail": "相对路径传参（避免中文目录被编码破坏）；新增 .c 文件时在 args 里加一行"
-		},
-		{
-			"label": "Run Mini Balatro",
-			"type": "shell",
-			"command": "mini-balatro.exe",
-			"dependsOn": "Build Mini Balatro",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"presentation": {
-				"reveal": "always",
-				"clear": true
-			},
-			"problemMatcher": []
-		}
-	]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build Mini Balatro",
+            "type": "shell",
+            "command": "D:/mingw64/bin/gcc.exe",
+            "args": [
+                "-std=c11",
+                "-Wall",
+                "-Wextra",
+                "-g",
+                "-O0",
+                "main.c",
+                "-I",
+                "D:/C/C_tools/raylib_6.2/include",
+                "-o",
+                "mini-balatro.exe",
+                "-L",
+                "D:/C/C_tools/raylib_6.2/lib",
+                "-lraylib",
+                "-lopengl32",
+                "-lgdi32",
+                "-lwinmm"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "presentation": {
+                "reveal": "always",
+                "clear": true,
+                "echo": true
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "相对路径传参（避免中文目录被编码破坏）；新增 .c 文件时在 args 里加一行"
+        },
+        {
+            "label": "Run Mini Balatro",
+            "type": "shell",
+            "command": "mini-balatro.exe",
+            "dependsOn": "Build Mini Balatro",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "clear": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "type": "cppbuild",
+            "label": "C/C++: gcc.exe 生成活动文件",
+            "command": "C:\\msys64\\ucrt64\\bin\\gcc.exe",
+            "args": [
+                "-fdiagnostics-color=always",
+                "-g",
+                "${file}",
+                "-o",
+                "${fileDirname}\\${fileBasenameNoExtension}.exe"
+            ],
+            "options": {
+                "cwd": "${fileDirname}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "调试器生成的任务。"
+        }
+    ]
 }

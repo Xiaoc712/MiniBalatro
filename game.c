@@ -1,9 +1,9 @@
 #include<stdio.h>
 #include"game.h"
-#include"Cards(Origin).h"
+#include"Cards(origin).h"
 
 
-#define PLAY_TIMES_MAX 3
+#define PLAY_TIMES_MAX 4
 #define DISCARD_TIMES_MAX 3
 #define MONEY_INIT 4
 #define SCORE_INIT 0
@@ -23,7 +23,7 @@ static GameState gs;
 //-----------流程控制函数-----------
 void Game_NewRun(void)
 {
-    if(Game_State() == GS_PLAYING || Game_State() == GS_SHOP || Game_State() == GS_CLEAR){
+    if(Game_State() == GS_SHOP || Game_State() == GS_CLEAR){
         printf("状态异常，无法开启新游戏。\n");
         return;
     }                                    //检测开始条件
@@ -36,7 +36,7 @@ void Game_NewRun(void)
     target = TARGET_INIT;
     gs = GS_PLAYING;                     //初始化数据
 }
-int Game_NextRound()
+int Game_NextRound(void)
 {
     if(Round < FINAL_ROUND && Game_State() == GS_CLEAR){
         Round++;
@@ -81,9 +81,6 @@ int  Game_Money    (void){
     return money;
 }
 
-int  Game_HandCount(void){
-    return cards_left;
-}
 
 int  Game_HandAt   (int slot){
     return hand[slot];
@@ -93,8 +90,8 @@ int  Game_HandAt   (int slot){
 int  Game_Play   (const int slots[], int n){
     int chosen_values[CHOSEN_MAX];
     int temp;
-    int size = sizeof(slots)/sizeof(slots[0]);
-    if(size > CHOSEN_MAX){
+    
+    if(n > CHOSEN_MAX){
         printf("出牌数超过上限！\n");
         return -1;
     }
@@ -103,7 +100,7 @@ int  Game_Play   (const int slots[], int n){
         return -1;
     }
     else{
-        for(int i = 0; i < size; i++){
+        for(int i = 0; i < n; i++){
             if(slots[i] < 0 || slots[i] >= HAND_SIZE){
                 printf("出牌序号异常！\n");
                 return -1;
@@ -114,8 +111,8 @@ int  Game_Play   (const int slots[], int n){
             }
         }
     }
-    for(int i = 0; i < size; i++){
-        chosen_values[i] = HandAt(slots[i]);
+    for(int i = 0; i < n; i++){
+        chosen_values[i] = Game_HandAt(slots[i]);
         hand[slots[i]] = -1;                             //将手牌中选择的牌置为-1，表示已出
     }
     score += score_calculate(chosen_values);             //调用计分函数
