@@ -1,9 +1,6 @@
 #ifndef BEGIN_H
 #define BEGIN_H
 
-static Shader Bg_shader;
-static int uRes;
-static int uTime;
 
 static const char * FRAG = 
     "#version 330\n"
