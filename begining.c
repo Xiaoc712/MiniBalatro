@@ -20,7 +20,7 @@ int Bg_Init()                                 //初始化着色器，放在开�
 }
 int Bg_Draw()                                //绘制背景，放在绘图循环中
 {
-    float res[2] = {BG_WIDTH, BG_HEIGHT};
+    float res[2] = {(float)GetRenderWidth(), (float)GetRenderHeight()};
     SetShaderValue(Bg_shader, uRes, res, SHADER_UNIFORM_VEC2);
     float time = GetTime();
     SetShaderValue(Bg_shader, uTime, &time, SHADER_UNIFORM_FLOAT);
