@@ -5,8 +5,13 @@
 #include<math.h>
 
 #include"Cards(origin).h"
+#include"begining.h"
 #include"ui.h"
 #include"game.h"//游戏状态切换
+
+extern Shader Bg_shader;
+extern int uRes;
+extern int uTime;
 
 GameState state = GS_INTRO;//初始界面
 
@@ -88,6 +93,7 @@ int main(void)
     InitAudioDevice();//播放音效
     //---------- 资源加载 ----------
     ui_load_resource();
+    Bg_Init();//开始界面初始化
 
     while(!WindowShouldClose()){
         //给每帧时间设置上限
@@ -232,6 +238,8 @@ int main(void)
                     Fade(WHITE, zju_name_alpha));
                 break;
             case GS_MENU:
+                //开始背景绘制
+                Bg_Draw();
                 ui_draw_text_center(font_big, "BALATRO", (Vector2){640, 300}, 60, 0, WHITE);
                 //开始按钮绘制
                 DrawRectangleRounded(BTN_START_REC, 0.3, 10, ColorBrightness(PANEL_BLUE_COLOR, 0.45f * btn_start_flash / 0.15f));
@@ -270,6 +278,8 @@ int main(void)
         EndMode2D();
         EndDrawing();
     }
+    //---------- 开示动画显存释放 ----------
+    Bg_UpLoad();
     //---------- 浙大校徽显存释放 ----------
     if(zju_logo.id != 0)
         UnloadTexture(zju_logo);

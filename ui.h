@@ -1,8 +1,10 @@
 #ifndef UI_H
 #define UI_H
 
-
 #include<raylib.h>
+#include "Cards(origin).h"
+
+
 
 // ---------- 窗口信息 ----------
 #define BG_WIDTH  1280
