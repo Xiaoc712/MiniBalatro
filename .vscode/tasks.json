@@ -3,7 +3,7 @@
     "tasks": [
         {
             "label": "Build Mini Balatro",
-            "type": "shell",
+            "type": "process",
             "command": "D:/mingw64/bin/gcc.exe",
             "args": [
                 "-std=c11",
@@ -11,7 +11,8 @@
                 "-Wextra",
                 "-g",
                 "-O0",
-                "main.c",
+                "ui.c",
+                "begining.c",
                 "-I",
                 "D:/C/C_tools/raylib_6.2/include",
                 "-o",
@@ -28,7 +29,7 @@
             },
             "group": {
                 "kind": "build",
-                "isDefault": false
+                "isDefault": true
             },
             "presentation": {
                 "reveal": "always",
@@ -42,8 +43,8 @@
         },
         {
             "label": "Run Mini Balatro",
-            "type": "shell",
-            "command": "mini-balatro.exe",
+            "type": "process",
+            "command": "${workspaceFolder}/mini-balatro.exe",
             "dependsOn": "Build Mini Balatro",
             "options": {
                 "cwd": "${workspaceFolder}"
@@ -73,7 +74,7 @@
             ],
             "group": {
                 "kind": "build",
-                "isDefault": true
+                "isDefault": false
             },
             "detail": "调试器生成的任务。"
         }
