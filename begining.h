@@ -10,7 +10,15 @@ static const char * FRAG =
 
     "float hash(vec2 p)\n"
     "{\n"
-    "    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);\n"
+    // Integer hashing keeps noise consistent across GPU sin() implementations.
+    "    uvec2 v = uvec2(ivec2(p));\n"
+    "    uint h = v.x * 0x9e3779b9u + v.y * 0x85ebca6bu;\n"
+    "    h ^= h >> 16u;\n"
+    "    h *= 0x7feb352du;\n"
+    "    h ^= h >> 15u;\n"
+    "    h *= 0x846ca68bu;\n"
+    "    h ^= h >> 16u;\n"
+    "    return float(h >> 8u) / 16777216.0;\n"
     "}\n"
     "float noise(vec2 p)\n"
     "{\n"
