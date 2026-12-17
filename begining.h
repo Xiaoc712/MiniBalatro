@@ -10,7 +10,9 @@ static const char * FRAG =
 
     "float hash(vec2 p)\n"
     "{\n"
-    "    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);\n"
+    "    vec3 p3 = fract(vec3(p.xyx) * 0.1031);\n"
+    "    p3 += dot(p3, p3.yzx + 33.33);\n"
+    "    return fract((p3.x + p3.y) * p3.z);\n"
     "}\n"
     "float noise(vec2 p)\n"
     "{\n"
@@ -29,7 +31,7 @@ static const char * FRAG =
     "    p.x *= uRes.x / uRes.y;\n"
     "    float r = length(p);\n"
     "    float a = atan(p.y, p.x);\n"
-    "    float t = a + uTime * 0.25 + r * 2.2;\n"
+    "    float t = a + uTime * 0.15 + r * 2.2;\n"
     "    vec2 q = vec2(cos(t), sin(t)) * r;\n"
 
     "    float n = noise(q * 9.0 + uTime * 0.15)*0.6 + \n"
