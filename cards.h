@@ -29,8 +29,8 @@ extern Card *deck_top;
 // ---------- 手牌数据 ----------
 extern int hand[HAND_SIZE];
 extern int hand_cnt;
-extern int card_selected[CHOSEN_MAX] = {0};
-extern int selected_cnt = 0;
+extern int card_selected[CHOSEN_MAX];
+extern int selected_cnt;
 
 //---------- 函数声明 ----------
 void shuffle(Card * Deck, int n);//洗牌函数

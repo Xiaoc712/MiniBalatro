@@ -1,6 +1,5 @@
 //这部分是临时的定义，从Cards（orign）里copy的
 #include<stdio.h>
-#include<cards.h>
 
 #include "cards.h"
 
@@ -17,10 +16,6 @@ int hand_cnt = 0;
 int card_selected[CHOSEN_MAX] = {0};
 int selected_cnt = 0;
 
-typedef enum { HEART, SPADE, CLUB, DIAMOND }Suit;
-typedef enum { Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Jack, Queen, King, Ace }Rank;
-typedef enum { Royal_Flush, Straight_Flush, Four_of_a_Kind, Full_House, Flush, Straight, Three_of_a_Kind, Two_Pair, One_Pair, High_card } PokerHandType;
-//这里要整一个卡槽，从左到右依次触发
 
 int NormalJoker(int multiplier)//最基础的小丑牌，使倍率加4 $3
 {
