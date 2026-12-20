@@ -443,6 +443,7 @@ int ui_fill_one_hand()//抽一张牌
         if(hand[i] == -1){//找第一个空位
             hand[i] = 4*deck_top->rank + deck_top->suit;
             deck_top++;
+            cards_left--;
             hand_cnt++;
             return true;
         }
@@ -452,6 +453,8 @@ int ui_fill_one_hand()//抽一张牌
 
 void ui_start_new_game(void)//初始化函数
 {
+     Game_NewRun();
+
     //重新洗牌，牌堆指针回到顶部
     ui_shuffle(Deck, 52);
     deck_top = Deck;
@@ -469,10 +472,6 @@ void ui_start_new_game(void)//初始化函数
     card_play_elapsed = 0;
     selected_cnt = 0;
 
-    //次数和分数
-    plays_times = 4;
-    discards_times = 3;
-    score = 0;
 }
 
 void ui_init(void)//封装初始化
@@ -533,7 +532,6 @@ void ui_update(void)//每帧更新
                     break;
                 case GS_MENU:
                     ui_start_new_game();
-                    state = GS_PLAYING;
                     break;
                 case GS_PLAYING:
                     state = GS_MENU;
