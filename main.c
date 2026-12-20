@@ -37,7 +37,7 @@ int main(void)
 
         EndDrawing();
     }
-    ui_upload();
+    ui_unload();
     
     CloseAudioDevice();
     CloseWindow();
