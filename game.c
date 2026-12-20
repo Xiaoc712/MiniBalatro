@@ -1,6 +1,7 @@
 #include<stdio.h>
 #include"game.h"
 #include"cards.h"
+#include"eval.h"
 
 
 #define PLAY_TIMES_MAX 4
@@ -77,7 +78,7 @@ int Game_NextRound(void)
 
 
 
-
+/*
 int  Game_Play   (const int slots[], int n){
     int chosen_values[CHOSEN_MAX];
     int temp;
@@ -122,3 +123,4 @@ int  Game_Discard(const int slots[], int n){}
 GameState Game_State(void){
     return state;
 }
+*/
