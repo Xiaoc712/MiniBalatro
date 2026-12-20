@@ -8,8 +8,18 @@
 #include"ui.h"
 #include"game.h"//游戏状态切换
 #include"cards.h"
+#include"eval.h"
 
+// ---------- 字体烘出纹理 ----------
+static const char *CN_TEXT =
+    "目标分数出牌弃牌金币回合剩余牌堆小丑购买下一关通关失败继续开始游戏商店至少得分奖励理牌"
+    "0123456789/$:()+- "
+    "，。：；！？、（）【】·…—"
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
+// ---------- 卡面路径信息 ----------
+static const char *SUIT_NAME[4] = { "Hearts", "Spades", "Clubs", "Diamonds" };
+static const char *RANK_NAME[13] = { "2","3","4","5","6","7","8","9","10","J","Q","K","A" };
 
 // ---------- 手牌显示与选择 ----------
 static int hand_show_cnt = 0;
@@ -340,7 +350,7 @@ int ui_play()//出牌处理
         }
     }
     ui_remove_hand();
-    score_gain = 300;//暂定300
+    score_gain = eval_hand();
     score += score_gain;
     plays_times--;//扣出牌次数
     ui_sort_suit_card(selected_cnt, card_selected);//将出去的牌排序

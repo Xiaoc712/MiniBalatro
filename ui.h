@@ -32,19 +32,11 @@ static const Theme THEMES[] = {
 };
 #define THEME_COUNT 2
 
-// ---------- 卡面路径信息 ----------
-static const char *SUIT_NAME[4] = { "Hearts", "Spades", "Clubs", "Diamonds" };
-static const char *RANK_NAME[13] = { "2","3","4","5","6","7","8","9","10","J","Q","K","A" };
 
 #define CARD_DIR "./resource/poker_card1/PNG/Cards/"
 
 // ---------- 字体加载信息 ----------
 #define FONT_PATH "./resource/font/fusion-pixel-12px-proportional-zh_hans.ttf"
-static const char *CN_TEXT =
-    "目标分数出牌弃牌金币回合剩余牌堆小丑购买下一关通关失败继续开始游戏商店至少得分奖励理牌"
-    "0123456789/$:()+- "
-    "，。：；！？、（）【】·…—"
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
 
 // ---------- 计分面板信息 ----------
