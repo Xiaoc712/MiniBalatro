@@ -9,43 +9,41 @@
 #define SCORE_INIT 0
 #define TARGET_INIT 300
 #define CARDS_LEFT_INIT 52
+#define SCROE_GAIN_INIT 0
+#define BONUS_INIT 3
 
 
-static int money;
-static int cards_left;
-static int Round;
-static int score;
-static int target;
-static int discard_times;
-static int play_times;
-static GameState gs;
+
+
 
 //-----------流程控制函数-----------
 void Game_NewRun(void)
 {
-    if(Game_State() == GS_SHOP || Game_State() == GS_CLEAR){
-        printf("状态异常，无法开启新游戏。\n");
-        return;
-    }                                    //检测开始条件
+    state = GS_INTRO;
     money = MONEY_INIT;
     cards_left = CARDS_LEFT_INIT;
     discard_times = DISCARD_TIMES_MAX;
     play_times = PLAY_TIMES_MAX;
-    Round = 1;
+    round_no = 1;
     score = SCORE_INIT;
     target = TARGET_INIT;
-    gs = GS_PLAYING;                     //初始化数据
+    state = GS_INTRO;
+    bonus = BONUS_INIT;
+    score_gain = SCROE_GAIN_INIT;
+    chip = 0;
+    mul = 0;
+               
 }
 int Game_NextRound(void)
 {
-    if(Round < FINAL_ROUND && Game_State() == GS_CLEAR){
-        Round++;
+    if(round_no < FINAL_ROUND && Game_State() == GS_CLEAR){
+        round_no++;
         target += SCORE_STEP;
-        gs = GS_PLAYING;
-        return Round;
+        state = GS_PLAYING;
+        return round_no;
     }
-    else if(Round == FINAL_ROUND && Game_State() == GS_CLEAR){
-        gs = GS_WIN;
+    else if(round_no == FINAL_ROUND && Game_State() == GS_CLEAR){
+        state = GS_WIN;
         return 1;
     }
     else if(Game_State() == GS_OVER){
@@ -60,31 +58,7 @@ int Game_NextRound(void)
 
 
 
-int  Game_Target   (void)
-{
-    return target;
-}
 
-int  Game_Score    (void){
-    return score;
-}
-
-int  Game_Plays    (void){
-    return play_times;
-}
-
-int  Game_Discards (void){
-    return discard_times;
-}
-
-int  Game_Money    (void){
-    return money;
-}
-
-
-int  Game_HandAt   (int slot){
-    return hand[slot];
-}
 
 
 int  Game_Play   (const int slots[], int n){
@@ -129,5 +103,5 @@ int  Game_Play   (const int slots[], int n){
 }
 int  Game_Discard(const int slots[], int n){}
 GameState Game_State(void){
-    return gs;
+    return state;
 }
