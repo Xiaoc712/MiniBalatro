@@ -14,8 +14,6 @@
 // ---------- 手牌显示与选择 ----------
 static int hand_show_cnt = 0;
 static int hand_selected[HAND_SIZE] = {0};
-static int card_selected[CHOSEN_MAX] = {0};
-static int selected_cnt = 0;
 
 // ---------- 界面设置 ----------
 static Camera2D camera = {0};
