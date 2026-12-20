@@ -19,8 +19,16 @@ typedef enum { Royal_Flush, Straight_Flush, Four_of_a_Kind, Full_House, Flush, S
 #define FINAL_ROUND 10
 #define SCORE_STEP 150
 
+// ---------- 扑克牌数据 ----------
 extern Card poker[52];
+
+// ---------- 牌堆数据 ----------
+extern Card Deck[52];
+extern Card *deck_top;
+
+// ---------- 手牌数据 ----------
 extern int hand[HAND_SIZE];
+extern int hand_cnt;
 
 //---------- 函数声明 ----------
 void shuffle(Card * Deck, int n);//洗牌函数
