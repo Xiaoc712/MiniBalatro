@@ -14,6 +14,8 @@ Card *deck_top = Deck;
 // ---------- 手牌数据 ----------
 int hand[HAND_SIZE];
 int hand_cnt = 0;
+int card_selected[CHOSEN_MAX] = {0};
+int selected_cnt = 0;
 
 typedef enum { HEART, SPADE, CLUB, DIAMOND }Suit;
 typedef enum { Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Jack, Queen, King, Ace }Rank;
