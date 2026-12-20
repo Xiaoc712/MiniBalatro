@@ -1,6 +1,6 @@
 #include<stdio.h>
 #include"game.h"
-#include"Cards(origin).h"
+#include"cards.h"
 
 
 #define PLAY_TIMES_MAX 4
@@ -9,10 +9,28 @@
 #define SCORE_INIT 0
 #define TARGET_INIT 300
 #define CARDS_LEFT_INIT 52
-#define SCROE_GAIN_INIT 0
+#define SCORE_GAIN_INIT 0
 #define BONUS_INIT 3
 
+// ---------- 游戏状态 ----------
+GameState state = GS_INTRO;
 
+// ---------- 关卡数据 ----------
+int money = MONEY_INIT;
+int cards_left = CARDS_LEFT_INIT;
+int round_no = 1;
+int bonus = BONUS_INIT;
+int target = TARGET_INIT;
+
+// ---------- 计分数据 ----------
+int score = SCORE_INIT;
+int score_gain = 0;
+int chip = 0;
+int mul = 0;
+
+// ---------- 操作次数 ----------
+int discards_times = DISCARD_TIMES_MAX;
+int plays_times = PLAY_TIMES_MAX;
 
 
 
@@ -22,14 +40,13 @@ void Game_NewRun(void)
     state = GS_INTRO;
     money = MONEY_INIT;
     cards_left = CARDS_LEFT_INIT;
-    discard_times = DISCARD_TIMES_MAX;
-    play_times = PLAY_TIMES_MAX;
+    discards_times = DISCARD_TIMES_MAX;
+    plays_times = PLAY_TIMES_MAX;
     round_no = 1;
     score = SCORE_INIT;
     target = TARGET_INIT;
-    state = GS_INTRO;
     bonus = BONUS_INIT;
-    score_gain = SCROE_GAIN_INIT;
+    score_gain = SCORE_GAIN_INIT;
     chip = 0;
     mul = 0;
                
@@ -69,7 +86,7 @@ int  Game_Play   (const int slots[], int n){
         printf("出牌数超过上限！\n");
         return -1;
     }
-    else if(play_times == 0){
+    else if(plays_times == 0){
         printf("出牌数超过剩余次数！\n");
         return -1;
     }
@@ -89,8 +106,8 @@ int  Game_Play   (const int slots[], int n){
         chosen_values[i] = Game_HandAt(slots[i]);
         hand[slots[i]] = -1;                             //将手牌中选择的牌置为-1，表示已出
     }
-    score += score_calculate(chosen_values);             //调用计分函数
-    play_times--;
+    score += ？？？(chosen_values);             //调用计分函数
+    plays_times--;
     for(int i = 0, j = 0; i < HAND_SIZE; i++){
         if(hand[i] != -1){
             temp = hand[i];
