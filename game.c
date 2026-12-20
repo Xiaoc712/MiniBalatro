@@ -38,7 +38,7 @@ int plays_times = PLAY_TIMES_MAX;
 //-----------流程控制函数-----------
 void Game_NewRun(void)
 {
-    state = GS_INTRO;
+    state = GS_PLAYING;;
     money = MONEY_INIT;
     cards_left = CARDS_LEFT_INIT;
     discards_times = DISCARD_TIMES_MAX;
@@ -49,8 +49,7 @@ void Game_NewRun(void)
     bonus = BONUS_INIT;
     score_gain = SCORE_GAIN_INIT;
     chip = 0;
-    mul = 0;
-               
+    mul = 0;    
 }
 int Game_NextRound(void)
 {
@@ -120,7 +119,7 @@ int  Game_Play   (const int slots[], int n){
     return score;
 }
 int  Game_Discard(const int slots[], int n){}
+*/
 GameState Game_State(void){
     return state;
 }
-*/
