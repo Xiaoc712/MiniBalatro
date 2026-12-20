@@ -1,5 +1,20 @@
 //这部分是临时的定义，从Cards（orign）里copy的
 #include<stdio.h>
+#include<cards.h>
+
+#include "cards.h"
+
+// ---------- 扑克牌数据 ----------
+Card poker[52];
+
+// ---------- 牌堆数据 ----------
+Card Deck[52];
+Card *deck_top = Deck;
+
+// ---------- 手牌数据 ----------
+int hand[HAND_SIZE];
+int hand_cnt = 0;
+
 typedef enum { HEART, SPADE, CLUB, DIAMOND }Suit;
 typedef enum { Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Jack, Queen, King, Ace }Rank;
 typedef enum { Royal_Flush, Straight_Flush, Four_of_a_Kind, Full_House, Flush, Straight, Three_of_a_Kind, Two_Pair, One_Pair, High_card } PokerHandType;
