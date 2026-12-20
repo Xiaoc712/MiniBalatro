@@ -1,13 +1,9 @@
 #include<stdio.h>
 #include<stdlib.h>
-#include<stdbool.h>
 #include<time.h>
-#include<math.h>
 
-#include"eval.h"
-#include"begining.h"
 #include"ui.h"
-#include"game.h"//游戏状态切换
+#include"game.h"
 
 
 int main(void)
