@@ -14,8 +14,6 @@ static int base_mul;//基础倍率
 static int scoring_cards[CHOSEN_MAX];//计分的牌
 static int scoring_cnt;//计分的牌数
 
-static int card_selected[CHOSEN_MAX] = {0};//打出的手牌,元素为卡牌序号
-static int selected_cnt = 0;//出牌数量
 static int rank_cnt[13] = {0};//统计打出的牌中每个点数数量
 static int suit_cnt[4] = {0};//统计打出的牌中每个花色数量
 
