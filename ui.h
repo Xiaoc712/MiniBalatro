@@ -2,7 +2,7 @@
 #define UI_H
 
 #include<raylib.h>
-#include "Cards(origin).h"
+#include "cards.h"
 
 
 
@@ -162,4 +162,9 @@ void ui_shuffle(Card * Deck, int n);//洗牌函数
 int ui_fill_one_hand();//抽一张牌
 void ui_start_new_game(void);//初始化函数
 
+// ---------- UI公共接口 ----------
+void ui_init(void);
+void ui_update(void);
+void ui_draw(void);
+void ui_unload(void);
 #endif
