@@ -11,8 +11,12 @@
                 "-Wextra",
                 "-g",
                 "-O0",
+                "main.c",
                 "ui.c",
                 "begining.c",
+                "cards.c",
+                "game.c",
+                "eval.c",
                 "-I",
                 "D:/C/C_tools/raylib_6.2/include",
                 "-o",
@@ -54,29 +58,6 @@
                 "clear": true
             },
             "problemMatcher": []
-        },
-        {
-            "type": "cppbuild",
-            "label": "C/C++: gcc.exe 生成活动文件",
-            "command": "C:\\msys64\\ucrt64\\bin\\gcc.exe",
-            "args": [
-                "-fdiagnostics-color=always",
-                "-g",
-                "${file}",
-                "-o",
-                "${fileDirname}\\${fileBasenameNoExtension}.exe"
-            ],
-            "options": {
-                "cwd": "${fileDirname}"
-            },
-            "problemMatcher": [
-                "$gcc"
-            ],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            },
-            "detail": "调试器生成的任务。"
         }
     ]
 }
