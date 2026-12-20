@@ -128,4 +128,6 @@ int  Game_Play   (const int slots[], int n){
     return score;
 }
 int  Game_Discard(const int slots[], int n){}
-GameState Game_State(void){}
+GameState Game_State(void){
+    return gs;
+}
