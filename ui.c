@@ -10,21 +10,6 @@
 #include"cards.h"
 
 
-// ---------- 游戏数据（暂时保留，后续交给game.c） ----------
-static GameState state = GS_INTRO;
-
-static int target = 300;
-static int money = 4;
-static int round_no;
-static int bonus = 3;
-
-static int score = 0;
-static int score_gain = 0;
-static int plays_times = 4;
-static int discards_times = 3;
-static int chip = 0;
-static int mul = 0;
-
 
 // ---------- 手牌显示与选择 ----------
 static int hand_show_cnt = 0;
@@ -482,7 +467,7 @@ void ui_start_new_game(void)//初始化函数
     score = 0;
 }
 
-void ui_init(void)
+void ui_init(void)//封装初始化
 {
     //---------- 生成随机数种子 ----------
     srand((unsigned)time(NULL));
@@ -510,7 +495,7 @@ void ui_init(void)
     Bg_Init();//开始界面初始化
 }
 
-void ui_update(void)
+void ui_update(void)//每帧更新
 {
     Vector2 mouse_world_vector;
     float time_per_frame;
@@ -641,7 +626,7 @@ void ui_update(void)
         }
 }
 
-void ui_draw(void)
+void ui_draw(void)//封装绘图
 {
     BeginMode2D(camera);//进入2D相机模式，画出的图先经过变换再绘制到屏幕上
     switch(state){
@@ -692,7 +677,7 @@ void ui_draw(void)
     EndMode2D();
 }
 
-void ui_upload(void)
+void ui_unload(void)//封装释放显存
 {
     //---------- 开示动画显存释放 ----------
     Bg_UpLoad();
