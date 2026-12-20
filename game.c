@@ -1,6 +1,6 @@
 #include<stdio.h>
 #include"game.h"
-#include"Cards(origin).h"
+#include"cards.h"
 
 
 #define PLAY_TIMES_MAX 4
