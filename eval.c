@@ -1,4 +1,5 @@
 #include "eval.h"
+#include "game.h"
 
 static const int base_chip_table[High_card + 1] = {//各牌型基础筹码
     100, 100, 60, 40, 35, 30, 30, 20, 10, 5
@@ -188,8 +189,10 @@ int eval_hand(void)//算分函数
             total_chip += rank + 2;
     }
 
+    chip = total_chip;
+    mul = base_mul;
+
     //计算最终得分
     result = total_chip * base_mul;
-
     return result;
 }
