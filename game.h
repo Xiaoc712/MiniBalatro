@@ -1,6 +1,22 @@
 #ifndef GAME_H
 #define GAME_H
 
+
+
+
+extern int money;
+extern int cards_left;
+extern int round_no;
+extern int bonus;
+extern int score_gain;
+extern int score;
+extern int target;
+extern int discard_times;
+extern int play_times;
+extern int chip;
+extern int mul;
+extern GameState state;
+
 typedef enum { GS_INTRO, GS_MENU, GS_PLAYING, GS_CLEAR, GS_OVER, GS_WIN, GS_SHOP } GameState;/* 游戏正在进行，关卡胜利，游戏失败，游戏胜利， 商店 */
 
 void Game_NewRun(void);           /* 新的一局游戏，重置金币与关卡 */
