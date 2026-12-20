@@ -3,6 +3,7 @@
 
 #include "cards.h"
 
-int eval_hand(void);
+PokerHandType eval_hand_type(void);
+int eval_hand(const int cards[], int cnt);
 
 #endif
