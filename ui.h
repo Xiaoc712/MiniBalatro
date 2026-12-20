@@ -70,9 +70,9 @@ static const Rectangle PANEL_SCORE_CAL_LEFT_REC = {48, 338, 86, 64};
 static const Rectangle PANEL_SCORE_CAL_RIGHT_REC = {174, 338, 86, 64};
 static const Color PANEL_BLUE_COLOR = {0, 144, 253, 255};//左侧筹码蓝
 static const Color PANEL_RED_COLOR = {254, 74, 64, 255};//右侧倍率红
-static const Vector2 PANEL_CHIP_VECTOR = {93, 351};//筹码位置
-static const Vector2 PANEL_X_VECTOR = {142, 342};
-static const Vector2 PANEL_MUL_VECTOR = {218, 351};//倍率位置
+static const Vector2 PANEL_CHIP_VECTOR = {93, 344};//筹码位置
+static const Vector2 PANEL_X_VECTOR = {142, 340};
+static const Vector2 PANEL_MUL_VECTOR = {218, 344};//倍率位置
 //出牌弃牌控件
 static const Rectangle PANEL_PLAYCARD_REC = {43, 421, 100, 85};
 static const Rectangle PANEL_PLAYCARD_UP_REC = {49, 448, 88, 50};
@@ -107,7 +107,7 @@ static const Rectangle JOKER_SLOT_REC = {386, 24, 596, 152};
 static const Color JOKER_SLOT_COLOR = {255, 255, 255, 14};
 
 // ---------- 开始游戏按钮 ----------
-static const Rectangle BTN_START_REC = {540, 470, 200, 70};
+static const Rectangle BTN_START_REC = {540, 560, 200, 70};
 // ---------- 出牌弃牌按钮 ----------
 static const Rectangle BTN_PLAYCARD_REC = {480, 615, 140, 65};
 static const Rectangle BTN_DISCARD_REC = {744, 615, 140, 65};
