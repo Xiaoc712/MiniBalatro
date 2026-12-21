@@ -132,4 +132,5 @@ void ui_init(void);
 void ui_update(void);
 void ui_draw(void);
 void ui_unload(void);
+void ui_shuffle(Card * Deck, int n);//洗牌函数
 #endif

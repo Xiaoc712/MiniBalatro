@@ -466,7 +466,7 @@ static void ui_draw_play(void)//出牌绘制
     }
 }
 
-static void ui_shuffle(Card * Deck, int n)//洗牌函数
+void ui_shuffle(Card * Deck, int n)//洗牌函数
 {
     for(int i = n - 1; i > 0; i--){
         int j = rand()%(i + 1);
