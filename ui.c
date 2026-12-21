@@ -59,6 +59,7 @@ static Sound hand_fill_sound;
 static Sound card_play_sound;
 
 // ---------- 字体资源 ----------
+static Font font_cn;
 static Font font_small;
 static Font font_big;
 
@@ -72,6 +73,10 @@ static float btn_sort_flash = 0;
 static float card_play_elapsed = 0;
 static const float SCORE_SHOW_TIME = 1.0f;//加分数字显示一秒后计入总分
 
+static Rectangle ui_hand_rec(int i);
+static void ui_sort_suit_card(int cnt, int *v);
+static void ui_sort_rank_card(int cnt, int *v);
+
 static float ui_score_show_start(void)
 {
     return 0.2f * selected_cnt + 0.3f;
@@ -80,7 +85,7 @@ static float hand_refill_timer = 0;
 static float hand_sort_show_timer = 0;
 static float switch_timer = 0;
 
-void ui_load_resource()//资源加载
+static void ui_load_resource(void)//资源加载
 {
     //---------- 浙大校徽、校名加载 ----------
     zju_logo = LoadTexture("./resource/zju_logo.png");
@@ -128,6 +133,8 @@ void ui_load_resource()//资源加载
     //---------- 字体加载 ----------
     int font_cnt = 0;
     int *font_cps = LoadCodepoints(CN_TEXT, &font_cnt);
+    font_cn = LoadFontEx(FONT_CN_PATH, 48, font_cps, font_cnt);
+    SetTextureFilter(font_cn.texture, TEXTURE_FILTER_BILINEAR);
     font_small = LoadFontEx(FONT_PATH, 48, font_cps, font_cnt);
     font_big = LoadFontEx(FONT_PATH, 60, font_cps, font_cnt);
     SetTextureFilter(font_small.texture, TEXTURE_FILTER_BILINEAR);
@@ -147,13 +154,13 @@ void ui_load_resource()//资源加载
         printf("音效加载失败\n");
 }
 
-void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color)//居中打印文字
+static void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color)//居中打印文字
 {
     float text_width = MeasureTextEx(font, s, fontsize, 0).x;
     DrawTextEx(font, s, (Vector2){vector.x - text_width/2.0, vector.y}, fontsize, spacing, color);
 }
 
-void ui_draw_panel()//计分板绘制
+static void ui_draw_panel(void)//计分板绘制
 {
     //主背景
     DrawRectangle(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_GREY_COLOR);//背景底色
@@ -166,7 +173,7 @@ void ui_draw_panel()//计分板绘制
     DrawRectangleRounded(PANEL_TARGET_UP_REC, 0.3, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_TARGET_BAR_REC, 0.35, 10, PANEL_BLUE_COLOR);
 
-    DrawTextEx(font_small, "至少得分", PANEL_TARGET_TEXT_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_cn, "至少得分", PANEL_TARGET_TEXT_VECTOR, 24, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d",target), PANEL_TARGET_VECTOR, 48, 0, PANEL_RED_COLOR);
     ui_draw_text_center(font_small, TextFormat("%d $", bonus), PANEL_BONUS_VECTOR, 36, 0, PANEL_GOLD_COLOR);
     
@@ -174,8 +181,8 @@ void ui_draw_panel()//计分板绘制
     DrawRectangleRounded(PANEL_SCORE_BG_REC, 0.3, 10, PANEL_BLACK_COLOR);//下层
     DrawRectangleRounded(PANEL_SCORE_UP_REC, 0.35, 10, PANEL_GREY_COLOR);//上层
 
-    DrawTextEx(font_small, "回合", PANEL_ROUND_SCORE_TEXT_VECTOR, 22, 0, WHITE);
-    DrawTextEx(font_small, "分数", PANEL_SCORE_TEXT_VECTOR, 22, 0, WHITE);
+    DrawTextEx(font_cn, "回合", PANEL_ROUND_SCORE_TEXT_VECTOR, 22, 0, WHITE);
+    DrawTextEx(font_cn, "分数", PANEL_SCORE_TEXT_VECTOR, 22, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d",score), PANEL_SCORE_VECTOR, 60, 0, WHITE);
     
     //计算分数控件
@@ -188,7 +195,7 @@ void ui_draw_panel()//计分板绘制
             PANEL_SCORE_CAL_BG_REC.x + PANEL_SCORE_CAL_BG_REC.width / 2,
             (PANEL_SCORE_CAL_BG_REC.y + PANEL_SCORE_CAL_LEFT_REC.y) / 2 - 20
         };
-        ui_draw_text_center(font_small, HAND_TYPE_NAME[eval_hand_type()], pos, 36, 0, WHITE);
+        ui_draw_text_center(font_cn, HAND_TYPE_NAME[eval_hand_type()], pos, 36, 0, WHITE);
     }
 
     ui_draw_text_center(font_small, TextFormat("%d",chip), PANEL_CHIP_VECTOR, 48, 0, WHITE);
@@ -201,9 +208,9 @@ void ui_draw_panel()//计分板绘制
     DrawRectangleRounded(PANEL_DISCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_DISCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
 
-    DrawTextEx(font_small, "出牌", PANEL_PLAY_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_cn, "出牌", PANEL_PLAY_VECTOR, 24, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d",plays_times), PANEL_PLAY_CNT_VECTOR, 48, 0, PANEL_BLUE_COLOR);
-    DrawTextEx(font_small, "弃牌", PANEL_DISCARD_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_cn, "弃牌", PANEL_DISCARD_VECTOR, 24, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d",discards_times), PANEL_DISCARD_CNT_VECTOR, 48, 0, PANEL_RED_COLOR);
 
     //金币控件
@@ -216,7 +223,7 @@ void ui_draw_panel()//计分板绘制
     DrawRectangleRounded(PANEL_ROUND_REC, 0.22, 10, PANEL_BLACK_COLOR);
     DrawRectangleRounded(PANEL_ROUND_UP_REC, 0.35, 10, PANEL_GREY_COLOR);
 
-    DrawTextEx(font_small, "回合", PANEL_ROUND_TEXT_VECTOR, 24, 0, WHITE);
+    DrawTextEx(font_cn, "回合", PANEL_ROUND_TEXT_VECTOR, 24, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d",round_no), PANEL_ROUND_VECTOR, 54, 0, PANEL_ORANGE_COLOR);
 
     //浙大校徽绘制
@@ -232,7 +239,7 @@ void ui_draw_panel()//计分板绘制
         0, logo_blue_color);
 }
 
-void ui_draw_hand()//手牌绘制
+static void ui_draw_hand(void)//手牌绘制
 {
     //---------- 手牌绘制 ----------
     for(int i = 0; i < hand_show_cnt; i++){
@@ -256,7 +263,7 @@ void ui_draw_hand()//手牌绘制
     }
 }
 
-void ui_draw_back(Texture2D back_tex)//卡背绘制
+static void ui_draw_back(Texture2D back_tex)//卡背绘制
 {
     DrawTexturePro(
         back_tex,
@@ -273,7 +280,7 @@ void ui_draw_back(Texture2D back_tex)//卡背绘制
     );
 }
 
-void ui_draw_btn()//出牌弃牌按钮绘制
+static void ui_draw_btn(void)//出牌弃牌按钮绘制
 {
     Color play_color = PANEL_BLUE_COLOR;
     bool play_disabled = plays_times <= 0 || selected_cnt > 0;
@@ -295,24 +302,24 @@ void ui_draw_btn()//出牌弃牌按钮绘制
 
     
     Color text_dark_color = play_disabled ? ColorBrightness(WHITE, -0.55f) : WHITE;
-    DrawTextEx(font_big, "出牌", BTN_PLAY_VECTOR, 48, 0, text_dark_color);
+    DrawTextEx(font_cn, "出牌", BTN_PLAY_VECTOR, 48, 0, text_dark_color);
 
     text_dark_color = (discards_times <= 0) ? ColorBrightness(WHITE, -0.55f) : WHITE;
-    DrawTextEx(font_big, "弃牌", BTN_DISCARD_VECTOR, 48, 0, text_dark_color);
+    DrawTextEx(font_cn, "弃牌", BTN_DISCARD_VECTOR, 48, 0, text_dark_color);
 }
 
-void ui_draw_sort_btn()//理牌按钮绘制
+static void ui_draw_sort_btn(void)//理牌按钮绘制
 {
     DrawRectangleRounded(BTN_SORT_REC, 0.25, 10, ColorBrightness(BTN_SORT_COLOR, 0.45*btn_sort_flash/0.15));
-    ui_draw_text_center(font_small, "理牌", (Vector2){682, 636}, 24, 0, WHITE);
+    ui_draw_text_center(font_cn, "理牌", (Vector2){682, 636}, 24, 0, WHITE);
 }
 
-void ui_draw_joker()//小丑牌绘制
+static void ui_draw_joker(void)//小丑牌绘制
 {
     DrawRectangleRounded(JOKER_SLOT_REC, 0.15, 10, JOKER_SLOT_COLOR);   
 }
 
-Vector2 ui_screen_to_world(Vector2 mouse_screen_vector)//将屏幕坐标转换为世界坐标
+static Vector2 ui_screen_to_world(Vector2 mouse_screen_vector)//将屏幕坐标转换为世界坐标
 {
     Vector2 mouse_world_vector = GetScreenToWorld2D(mouse_screen_vector, camera);
     
@@ -321,7 +328,7 @@ Vector2 ui_screen_to_world(Vector2 mouse_screen_vector)//将屏幕坐标转换�
     return mouse_world_vector;
 }
 
-Rectangle ui_hand_rec(int i)//算出手牌真实位置
+static Rectangle ui_hand_rec(int i)//算出手牌真实位置
 {
     float hand_center_index = (HAND_SIZE - 1) * 0.5f;//相对偏移中心
     return (Rectangle){
@@ -332,7 +339,7 @@ Rectangle ui_hand_rec(int i)//算出手牌真实位置
     };
 }
 
-Rectangle ui_view_hand_rec(int i)//算出手牌显示位置
+static Rectangle ui_view_hand_rec(int i)//算出手牌显示位置
 {
     Rectangle r = ui_hand_rec(i);
     r.x -= CARD_TEX_WIDTH  / 2.0f;
@@ -360,7 +367,7 @@ static void ui_update_preview(void)//预览筹码与倍率值
     eval_hand(preview_cards, preview_cnt);
 }
 
-void ui_select_hand(Vector2 mouse_world_vector)//点击手牌处理,注：判定矩形是竖直的，会有略微误差
+static void ui_select_hand(Vector2 mouse_world_vector)//点击手牌处理,注：判定矩形是竖直的，会有略微误差
 {
     for(int i = hand_show_cnt - 1; i >= 0; i--){//从右往左循环，先判断鼠标是否点击到上层手牌
         if(CheckCollisionPointRec(mouse_world_vector, ui_view_hand_rec(i)) && hand[i] != -1){
@@ -371,7 +378,7 @@ void ui_select_hand(Vector2 mouse_world_vector)//点击手牌处理,注：判定
     }
 }
 
-void ui_remove_hand()//将剩余手牌整理到左边
+static void ui_remove_hand(void)//将剩余手牌整理到左边
 {
     int k = 0;
     for(int i = 0; i < hand_cnt; i++){
@@ -385,7 +392,7 @@ void ui_remove_hand()//将剩余手牌整理到左边
     hand_show_cnt = hand_cnt = k;//现在剩余手牌数目
 }
 
-int ui_play()//出牌处理
+static int ui_play(void)//出牌处理
 {
     if (selected_cnt > 0) return false;//上一手尚未结算
     int temp_selected_cnt = 0;
@@ -417,7 +424,7 @@ int ui_play()//出牌处理
     return true;
 }
 
-int ui_discards()//弃牌处理
+static int ui_discards(void)//弃牌处理
 {
     int temp_selected_cnt = 0;
     for(int i = 0; i < hand_cnt; i++){//算弃了几张牌
@@ -440,7 +447,7 @@ int ui_discards()//弃牌处理
     return true;
 }
 
-void ui_draw_play()//出牌绘制
+static void ui_draw_play(void)//出牌绘制
 {
     for (int i = 0; i < selected_cnt; i++){
         if (card_selected[i] < 0 || card_selected[i] >= 52)//校验
@@ -469,7 +476,7 @@ void ui_shuffle(Card * Deck, int n)//洗牌函数
     }
 }
 
-void ui_sort_suit_card(int cnt, int *v)//按花色排序
+static void ui_sort_suit_card(int cnt, int *v)//按花色排序
 {
     for(int i = 0; i < cnt - 1; i++){
         for(int j = 0; j < cnt - 1 - i; j++){
@@ -482,7 +489,7 @@ void ui_sort_suit_card(int cnt, int *v)//按花色排序
     }
 }
 
-void ui_sort_rank_card(int cnt, int *v)//按点数排序
+static void ui_sort_rank_card(int cnt, int *v)//按点数排序
 {
     for(int i = 0; i < cnt - 1; i++){
         for(int j = 0; j < cnt - 1 - i; j++){
@@ -495,7 +502,7 @@ void ui_sort_rank_card(int cnt, int *v)//按点数排序
     }
 }
 
-int ui_fill_one_hand()//抽一张牌
+static int ui_fill_one_hand(void)//抽一张牌
 {   
     for(int i = 0; i < HAND_SIZE; i++){
         if (deck_top >= Deck + 52)//牌堆空了，牌堆顶指针指到外面
@@ -511,7 +518,7 @@ int ui_fill_one_hand()//抽一张牌
     return false;//手牌已满，未进入循环
 }
 
-void ui_start_new_game(void)//初始化函数
+static void ui_start_new_game(void)//初始化函数
 {
      Game_NewRun();
 
@@ -719,7 +726,7 @@ void ui_draw(void)//封装绘图
                 );
                 //开始按钮绘制
                 DrawRectangleRounded(BTN_START_REC, 0.3, 10, ColorBrightness(PANEL_BLUE_COLOR, 0.45f * btn_start_flash / 0.15f));
-                ui_draw_text_center(font_big, "开始游戏",
+                ui_draw_text_center(font_cn, "开始游戏",
                         (Vector2){BTN_START_REC.x + BTN_START_REC.width/2,
                                   BTN_START_REC.y + 11},
                         48, 0, WHITE);
@@ -776,6 +783,7 @@ void ui_unload(void)//封装释放显存
     }
 
     //---------- 字体显存释放 ----------
+    UnloadFont(font_cn);
     UnloadFont(font_small);
     UnloadFont(font_big);
 

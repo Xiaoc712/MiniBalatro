@@ -36,6 +36,7 @@ static const Theme THEMES[] = {
 #define CARD_DIR "./resource/poker_card1/PNG/Cards/"
 
 // ---------- 字体加载信息 ----------
+#define FONT_CN_PATH "./resource/font/SourceHanSansSC-Heavy.otf"
 #define FONT_PATH "./resource/font/fusion-pixel-12px-proportional-zh_hans.ttf"
 
 
@@ -126,37 +127,10 @@ static const Color BTN_SORT_COLOR = {250, 146, 0, 255};
 // ---------- 事件处理 ----------
 #define HAND_LIFT 25//手牌被选中时上浮量
 
-// ---------- 函数声明 ----------
-//绘图函数
-void ui_load_resource();//资源加载
-void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color);//居中打印文字
-void ui_draw_panel();//绘制计分板
-void ui_draw_joker();//小丑牌绘制
-void ui_draw_hand();//卡牌绘制
-void ui_draw_play();//出牌绘制
-void ui_draw_back(Texture2D back_tex);//卡背绘制
-void ui_draw_btn();//出牌弃牌按钮绘制
-void ui_draw_sort_btn();//理牌按钮绘制
-
-
-//事件处理函数
-Vector2 ui_screen_to_world(Vector2 mouse_screen_vector);//将鼠标点击坐标转换到画布上对应位置坐标
-Rectangle ui_hand_rec(int i);//算出真实手牌位置
-Rectangle ui_view_hand_rec(int i);//算出手牌显示位置
-void ui_select_hand(Vector2 mouse_world_vector);//点击手牌处理,注：判定矩形是竖直的，会有略微误差
-
-void ui_sort_suit_card(int cnt, int *v);//按花色排序
-void ui_sort_rank_card(int cnt, int *v);//按点数排序
-void ui_remove_hand();//将剩余手牌整理到左边
-int ui_play();//出牌处理
-int ui_discards();//弃牌处理
-void ui_shuffle(Card * Deck, int n);//洗牌函数
-int ui_fill_one_hand();//抽一张牌
-void ui_start_new_game(void);//初始化函数
-
 // ---------- UI公共接口 ----------
 void ui_init(void);
 void ui_update(void);
 void ui_draw(void);
 void ui_unload(void);
+void ui_shuffle(Card * Deck, int n);//洗牌函数
 #endif
