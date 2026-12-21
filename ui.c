@@ -126,7 +126,7 @@ static void ui_load_resource(void)//资源加载
     //---------- 字体加载 ----------
     int font_cnt = 0;
     int *font_cps = LoadCodepoints(CN_TEXT, &font_cnt);
-    font_cn = LoadFontEx(FONT_CN_PATH, 48, font_cps, font_cnt);
+    font_cn = LoadFontEx(FONT_CN_PATH, 96, font_cps, font_cnt);//为两倍窗口缩放保留清晰度
     SetTextureFilter(font_cn.texture, TEXTURE_FILTER_BILINEAR);
     font_small = LoadFontEx(FONT_PATH, 48, font_cps, font_cnt);
     font_big = LoadFontEx(FONT_PATH, 60, font_cps, font_cnt);
@@ -501,7 +501,7 @@ static void ui_update_menu(Vector2 mouse_world_vector, float time_per_frame)
         }
     }
     if (btn_start_flash > 0)
-        btn_start_flash -= time_per_frame;
+        btn_start_flash = fmaxf(0.0f, btn_start_flash - time_per_frame);
 }
 
 static void ui_update_playing(Vector2 mouse_world_vector, float time_per_frame)
@@ -545,11 +545,17 @@ static void ui_draw_menu(void){//绘制菜单
         WHITE
     );
     //开始按钮绘制
-    DrawRectangleRounded(BTN_START_REC, 0.3, 10, ColorBrightness(PANEL_BLUE_COLOR, 0.45f * btn_start_flash / 0.15f));
-    ui_draw_text_center(font_cn, "开始游戏",
-        (Vector2){BTN_START_REC.x + BTN_START_REC.width/2,
-                    BTN_START_REC.y + 11},
-        48, 0, WHITE);
+    Color start_color = ColorBrightness(BTN_START_COLOR, 0.45f * btn_start_flash / 0.15f);
+    DrawRectangleRounded(BTN_START_REC, 0.26f, 10, BTN_START_BG_COLOR);
+    DrawRectangleRounded(BTN_START_BORDER_REC, 0.24f, 10, BTN_START_BORDER_COLOR);
+    DrawRectangleRounded(BTN_START_INNER_REC, 0.20f, 10, start_color);
+
+    const float font_size = 48.0f;
+    Vector2 text_pos = {
+        BTN_START_INNER_REC.x + BTN_START_INNER_REC.width / 2,
+        BTN_START_INNER_REC.y + (BTN_START_INNER_REC.height - font_size) / 2
+    };
+    ui_draw_text_center(font_cn, "开始游戏", text_pos, font_size, 0, WHITE);
 }
 
 static void ui_draw_panel(void)//计分板绘制
@@ -733,23 +739,23 @@ static void ui_draw_joker(void)//小丑牌绘制
 static void ui_draw_win(void)//胜利界面绘制
 {
     Bg_Draw();
-    DrawTexturePro(win_tex, (Rectangle){0, 0, 1300, 1200}, (Rectangle){315, 60, 650, 600}, (Vector2){0, 0}, 0, PANEL_RED_COLOR);
+    DrawTexturePro(win_tex, (Rectangle){0, 0, 1300, 1200}, (Rectangle){315, 60, 650, 600}, (Vector2){0, 0}, 0, WHITE);
     ui_draw_text_center(font_small, TextFormat("%d", FINAL_ROUND),
     (Vector2){704, 339}, 36, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d", score),
     (Vector2){515, 428}, 60, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d", target),
-    (Vector2){768, 428}, 60, 0, WHITE);
+    (Vector2){768, 428}, 60, 0, PANEL_RED_COLOR);
 }
 
 static void ui_draw_fail(void)//失败界面绘制
 {
     Bg_Draw();
-    DrawTexturePro(fail_tex, (Rectangle){0, 0, 1300, 1200}, (Rectangle){315, 60, 650, 600}, (Vector2){0, 0}, 0, PANEL_RED_COLOR);
+    DrawTexturePro(fail_tex, (Rectangle){0, 0, 1300, 1200}, (Rectangle){315, 60, 650, 600}, (Vector2){0, 0}, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d", score),
     (Vector2){515, 428}, 60, 0, WHITE);
     ui_draw_text_center(font_big, TextFormat("%d", target),
-    (Vector2){768, 428}, 60, 0, WHITE);
+    (Vector2){768, 428}, 60, 0, PANEL_RED_COLOR);
 }
 
 // ---------- UI 公共接口 ----------

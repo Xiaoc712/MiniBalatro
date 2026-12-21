@@ -35,7 +35,12 @@ static const Theme THEMES[] = {
 #define FONT_PATH "./resource/font/fusion-pixel-12px-proportional-zh_hans.ttf"
 
 // ---------- 开始菜单 ----------
-static const Rectangle BTN_START_REC = {540, 560, 200, 70};
+static const Rectangle BTN_START_REC = {516, 550, 248, 92};//底座和点击区域
+static const Rectangle BTN_START_BORDER_REC = {524, 557, 232, 74};
+static const Rectangle BTN_START_INNER_REC = {527, 560, 226, 68};
+static const Color BTN_START_BG_COLOR = {46, 71, 76, 255};
+static const Color BTN_START_BORDER_COLOR = {195, 247, 254, 255};
+static const Color BTN_START_COLOR = {2, 79, 164, 255};
 
 // ---------- 计分面板 ----------
 //主背景
