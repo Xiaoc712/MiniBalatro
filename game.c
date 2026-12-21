@@ -1,7 +1,6 @@
-#include<stdio.h>
 #include"game.h"
 #include"cards.h"
-#include"eval.h"
+#include"ui.h"
 
 
 #define PLAY_TIMES_MAX 4
@@ -69,6 +68,9 @@ int Game_NextRound(void)
     switch(state){
         case GS_CLEAR:{
             round_no++;
+            ui_shuffle(Deck, 52);//洗牌
+            deck_top = Deck;//从第一张牌开始抽
+            cards_left = 52;//剩余52张
             mul = 0;
             chip = 0;
             plays_times = PLAY_TIMES_MAX;
