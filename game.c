@@ -38,7 +38,7 @@ int plays_times = PLAY_TIMES_MAX;
 //-----------流程控制函数-----------
 void Game_NewRun(void)
 {
-    state = GS_PLAYING;;
+    state = GS_PLAYING;
     money = MONEY_INIT;
     cards_left = CARDS_LEFT_INIT;
     discards_times = DISCARD_TIMES_MAX;
@@ -51,26 +51,44 @@ void Game_NewRun(void)
     chip = 0;
     mul = 0;    
 }
+void Game_Judging()
+{
+    if(plays_times >= 0 && score >= target && round_no < FINAL_ROUND){
+        state = GS_CLEAR;
+    }
+    else if(plays_times >= 0 && score >= target && round_no == FINAL_ROUND){
+        state = GS_WIN;
+    }
+    else if(plays_times == 0 && score < target){
+        state = GS_OVER;
+    }
+}
 int Game_NextRound(void)
 {
-    if(round_no < FINAL_ROUND && Game_State() == GS_CLEAR){
-        round_no++;
-        target += SCORE_STEP;
-        state = GS_PLAYING;
-        return round_no;
+    Game_Judging();
+    switch(state){
+        case GS_CLEAR:{
+            round_no++;
+            mul = 0;
+            chip = 0;
+            plays_times = PLAY_TIMES_MAX;
+            discards_times = DISCARD_TIMES_MAX;
+            score_gain = SCORE_GAIN_INIT;
+            target += SCORE_STEP;
+            score = SCORE_INIT;
+            state = GS_SHOP;
+            return round_no;
+        }
+        case GS_WIN:{
+            return 1;
+        }
+        case GS_OVER:{
+            return 0;
+        }
+        default:{
+            return -1;
+        }
     }
-    else if(round_no == FINAL_ROUND && Game_State() == GS_CLEAR){
-        state = GS_WIN;
-        return 1;
-    }
-    else if(Game_State() == GS_OVER){
-        return 0;
-    }
-    else{
-        printf("状态异常，无法进入下一关。\n");
-        return -1;
-    }
-
 }
 
 
