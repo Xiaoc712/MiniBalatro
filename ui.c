@@ -442,7 +442,7 @@ static int ui_discards(void)//弃牌处理
         }
     }
     ui_remove_hand();
-    ui_update_preview();
+    ui_update_preview();//弃牌更新预览
     discards_times--;//扣弃牌次数
     return true;
 }
@@ -538,7 +538,7 @@ static void ui_start_new_game(void)//初始化函数
     hand_sort_show_timer = 0;
     card_play_elapsed = 0;
     selected_cnt = 0;
-    ui_update_preview();
+    ui_update_preview();//初始化预览
 }
 
 void ui_init(void)//封装初始化
@@ -655,7 +655,7 @@ void ui_update(void)//每帧更新
                         hand_sort_show_timer = 0;//补牌间隔清零
                         for (int i = 0; i < HAND_SIZE; i++)//排序后清空选中，防止错位
                             hand_selected[i] = 0;
-                        ui_update_preview();
+                        ui_update_preview();//理牌更新预览
                     }else{
                         ui_select_hand(mouse_world_vector);//鼠标点击手牌判断
                     }
