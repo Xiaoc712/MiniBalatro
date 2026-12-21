@@ -4,14 +4,11 @@
 #include<raylib.h>
 #include "cards.h"
 
-
-
-// ---------- 窗口信息 ----------
+// ---------- 窗口与背景 ----------
 #define BG_WIDTH  1280
 #define BG_HEIGHT 720
 #define TITLE  "MiniBalatro"
 
-// ---------- 背景信息 ----------
 #define RADIUS 460
 
 static const Vector2 CIRCLE_CENTER = { BG_WIDTH / 2, (int)(BG_HEIGHT*(0.44)) };
@@ -23,7 +20,7 @@ typedef struct {
     Color glowInner;    // 光晕中心
     Color glowOuter;    // 光晕边缘
 } Theme;
- 
+
 static const Theme THEMES[] = {
     // 紫色
     { { 58, 38, 96, 255 }, { 16, 11, 30, 255 }, { 150, 100, 230, 55 }, { 150, 100, 230, 0 } },
@@ -32,15 +29,15 @@ static const Theme THEMES[] = {
 };
 #define THEME_COUNT 2
 
-
+// ---------- 资源路径 ----------
 #define CARD_DIR "./resource/poker_card1/PNG/Cards/"
-
-// ---------- 字体加载信息 ----------
 #define FONT_CN_PATH "./resource/font/SourceHanSansSC-Heavy.otf"
 #define FONT_PATH "./resource/font/fusion-pixel-12px-proportional-zh_hans.ttf"
 
+// ---------- 开始菜单 ----------
+static const Rectangle BTN_START_REC = {540, 560, 200, 70};
 
-// ---------- 计分面板信息 ----------
+// ---------- 计分面板 ----------
 //主背景
 #define PANEL_X 30 //面板左上角
 #define PANEL_Y 0
@@ -49,6 +46,7 @@ static const Theme THEMES[] = {
 #define EDGELINE_WIDTH 3//描边宽度
 static const Color PANEL_GREY_COLOR = {45, 56, 58, 245};//计分板底层背景
 static const Color PANEL_EDGELINE_COLOR = {0, 100, 168, 255};//计分板描边
+
 //目标分数控件
 static const Rectangle PANEL_TARGET_DOWN_REC = {38, 10, 232, 180};
 static const Rectangle PANEL_TARGET_BG_REC = {42, 50, 224, 136};
@@ -58,6 +56,7 @@ static const Color PANEL_BGBLUE_COLOR = {13, 59, 97, 250};
 static const Vector2 PANEL_TARGET_TEXT_VECTOR = {158, 75};
 static const Vector2 PANEL_TARGET_VECTOR = {190, 91};
 static const Vector2 PANEL_BONUS_VECTOR = {190, 131};
+
 //回合分数控件
 static const Rectangle PANEL_SCORE_BG_REC = {38, 198, 232, 58};
 static const Rectangle PANEL_SCORE_UP_REC = {88, 204, 174, 46};
@@ -65,6 +64,7 @@ static const Color PANEL_BLACK_COLOR = {22, 33, 35, 255};//控件上层颜色
 static const Vector2 PANEL_ROUND_SCORE_TEXT_VECTOR = {48, 205};
 static const Vector2 PANEL_SCORE_TEXT_VECTOR = {48, 227};
 static const Vector2 PANEL_SCORE_VECTOR = {176, 196};
+
 //计算分数控件
 static const Rectangle PANEL_SCORE_CAL_BG_REC = {38, 264, 232, 149};
 static const Rectangle PANEL_SCORE_CAL_LEFT_REC = {48, 338, 86, 64};
@@ -74,6 +74,7 @@ static const Color PANEL_RED_COLOR = {254, 74, 64, 255};//右侧倍率红
 static const Vector2 PANEL_CHIP_VECTOR = {93, 344};//筹码位置
 static const Vector2 PANEL_X_VECTOR = {142, 340};
 static const Vector2 PANEL_MUL_VECTOR = {218, 344};//倍率位置
+
 //出牌弃牌控件
 static const Rectangle PANEL_PLAYCARD_REC = {43, 421, 100, 85};
 static const Rectangle PANEL_PLAYCARD_UP_REC = {49, 448, 88, 50};
@@ -83,18 +84,21 @@ static const Vector2 PANEL_PLAY_VECTOR = {77, 422};
 static const Vector2 PANEL_PLAY_CNT_VECTOR = {95, 449};
 static const Vector2 PANEL_DISCARD_VECTOR = {200, 422};
 static const Vector2 PANEL_DISCARD_CNT_VECTOR = {218, 449};
+
 //金币控件
 static const Rectangle PANEL_MONEY_REC = {38, 514, 232, 80};
 static const Rectangle PANEL_MONEY_UP_REC = {48, 522, 212, 64};
 static const Color PANEL_GOLD_COLOR = {240, 190, 60, 255};
 static const Vector2 PANEL_MONEY_VECTOR = {154, 524};
+
 //游戏流程控件
 static const Rectangle PANEL_ROUND_REC = {160, 602, 110, 110};
 static const Rectangle PANEL_ROUND_UP_REC = {166, 641, 98, 63};
 static const Color PANEL_ORANGE_COLOR = {240, 150, 60, 255};
 static const Vector2 PANEL_ROUND_TEXT_VECTOR = {199, 610};
 static const Vector2 PANEL_ROUND_VECTOR = {217, 645};
-// ---------- 手牌信息 ----------
+
+// ---------- 手牌、出牌与牌堆 ----------
 #define CARD_TEX_WIDTH 112
 #define CARD_TEX_HEIGHT 152
 #define HAND_STEP 84//手牌间距
@@ -102,35 +106,32 @@ static const Vector2 PANEL_ROUND_VECTOR = {217, 645};
 #define HAND_UP_GAP 495//手牌与顶端距离
 #define ARC 2.2 //弧形系数
 #define TILT 2.5 //旋转系数
+#define HAND_LIFT 25//手牌被选中时上浮量
 
-// ---------- 小丑牌绘制 ----------
-static const Rectangle JOKER_SLOT_REC = {386, 24, 596, 152};
-static const Color JOKER_SLOT_COLOR = {255, 255, 255, 14};
+#define BACK_X 1160
+#define BACK_Y 580
 
-// ---------- 开始游戏按钮 ----------
-static const Rectangle BTN_START_REC = {540, 560, 200, 70};
-// ---------- 出牌弃牌按钮 ----------
+// ---------- 牌局按钮 ----------
 static const Rectangle BTN_PLAYCARD_REC = {480, 615, 140, 65};
 static const Rectangle BTN_DISCARD_REC = {744, 615, 140, 65};
 static const Vector2 BTN_PLAY_VECTOR = {518, 622};
 static const Vector2 BTN_DISCARD_VECTOR = {782, 622};
 #define BTN_CENTER_X  682//两个按钮中心
 
-// ---------- 理牌按钮 ----------
 static const Rectangle BTN_SORT_REC = {642, 625, 80, 45};
 static const Color BTN_SORT_COLOR = {250, 146, 0, 255};
 
-// ---------- 卡背信息 ----------
-#define BACK_X 1160
-#define BACK_Y 580
+// ---------- 小丑牌 ----------
+static const Rectangle JOKER_SLOT_REC = {386, 24, 596, 152};
+static const Color JOKER_SLOT_COLOR = {255, 255, 255, 14};
 
-// ---------- 事件处理 ----------
-#define HAND_LIFT 25//手牌被选中时上浮量
+// ---------- 牌堆操作 ----------
+void ui_shuffle(Card * Deck, int n);//洗牌函数
 
-// ---------- UI公共接口 ----------
+// ---------- UI 公共接口 ----------
 void ui_init(void);
 void ui_update(void);
 void ui_draw(void);
 void ui_unload(void);
-void ui_shuffle(Card * Deck, int n);//洗牌函数
+
 #endif

@@ -10,7 +10,7 @@
 #include"cards.h"
 #include"eval.h"
 
-// ---------- 字体烘出纹理 ----------
+// ---------- 文字与卡面索引 ----------
 static const char *CN_TEXT =
     "目标分数出牌弃牌金币回合剩余牌堆小丑购买下一关通关失败继续开始游戏商店至少得分奖励理牌"
     "皇家同花顺四条葫芦子三两对高"
@@ -31,15 +31,8 @@ static const char *const HAND_TYPE_NAME[] = {
     [High_card] = "高牌"
 };
 
-// ---------- 卡面路径信息 ----------
 static const char *SUIT_NAME[4] = { "Hearts", "Spades", "Clubs", "Diamonds" };
 static const char *RANK_NAME[13] = { "2","3","4","5","6","7","8","9","10","J","Q","K","A" };
-
-// ---------- 手牌显示与选择 ----------
-static int hand_show_cnt = 0;//显示手牌数量
-static int hand_selected[HAND_SIZE] = {0};//每张手牌是否被选中
-static int preview_cards[CHOSEN_MAX];//当前选中的牌，用于预览算分
-static int preview_cnt = 0;//选中的牌数
 
 // ---------- 界面设置 ----------
 static Camera2D camera = {0};
@@ -53,6 +46,8 @@ static Texture2D zju_logo;
 static Texture2D menu_logo;
 static Texture2D zju_name_white;
 static Texture2D zju_name_blue;
+static Texture2D win_tex;
+static Texture2D fail_tex;
 
 // ---------- 音效资源 ----------
 static Sound hand_fill_sound;
@@ -63,6 +58,12 @@ static Font font_cn;
 static Font font_small;
 static Font font_big;
 
+// ---------- 手牌显示与选择 ----------
+static int hand_show_cnt = 0;//显示手牌数量
+static int hand_selected[HAND_SIZE] = {0};//每张手牌是否被选中
+static int preview_cards[CHOSEN_MAX];//当前选中的牌，用于预览算分
+static int preview_cnt = 0;//选中的牌数
+
 // ---------- 动画控制 ----------
 static float zju_name_alpha = 0;
 static float intro_timer = 0;
@@ -72,19 +73,11 @@ static float btn_discard_flash = 0;
 static float btn_sort_flash = 0;
 static float card_play_elapsed = 0;
 static const float SCORE_SHOW_TIME = 1.0f;//加分数字显示一秒后计入总分
-
-static Rectangle ui_hand_rec(int i);
-static void ui_sort_suit_card(int cnt, int *v);
-static void ui_sort_rank_card(int cnt, int *v);
-
-static float ui_score_show_start(void)
-{
-    return 0.2f * selected_cnt + 0.3f;
-}
 static float hand_refill_timer = 0;
 static float hand_sort_show_timer = 0;
 static float switch_timer = 0;
 
+// ---------- 资源加载 ----------
 static void ui_load_resource(void)//资源加载
 {
     //---------- 浙大校徽、校名加载 ----------
@@ -114,7 +107,7 @@ static void ui_load_resource(void)//资源加载
             printf("纹理加载失败！\n");
         }
     }
-    
+
     //---------- 卡背加载 ----------
     for(int i = 0; i < 9; i++){
         char back_path[256];
@@ -125,7 +118,7 @@ static void ui_load_resource(void)//资源加载
         back_tex[i] = LoadTexture(back_path);
     }
     //卡背加载检查
-    for(int i = 0; i < 9; i++){       
+    for(int i = 0; i < 9; i++){
         if (back_tex[i].id == 0) {
             printf("纹理加载失败！\n");
         }
@@ -152,177 +145,30 @@ static void ui_load_resource(void)//资源加载
     //音效加载检查
     if(hand_fill_sound.frameCount == 0 || card_play_sound.frameCount == 0)
         printf("音效加载失败\n");
+
+    //---------- 胜利、失败纹理加载 ----------
+    win_tex = LoadTexture("./resource/result_win.png");
+    fail_tex = LoadTexture("./resource/result_over.png");
+
 }
 
-static void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color)//居中打印文字
+// ---------- 相机与坐标转换 ----------
+static void ui_update_camera(void)//算缩放
 {
-    float text_width = MeasureTextEx(font, s, fontsize, 0).x;
-    DrawTextEx(font, s, (Vector2){vector.x - text_width/2.0, vector.y}, fontsize, spacing, color);
-}
-
-static void ui_draw_panel(void)//计分板绘制
-{
-    //主背景
-    DrawRectangle(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_GREY_COLOR);//背景底色
-    DrawRectangle(PANEL_X - EDGELINE_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
-    DrawRectangle(PANEL_X + PANEL_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
-    
-    //绘制目标分数控件
-    DrawRectangleRounded(PANEL_TARGET_DOWN_REC, 0.1, 10, PANEL_BLACK_COLOR);
-    DrawRectangleRounded(PANEL_TARGET_BG_REC, 0.15, 10, PANEL_BGBLUE_COLOR);
-    DrawRectangleRounded(PANEL_TARGET_UP_REC, 0.3, 10, PANEL_BLACK_COLOR);
-    DrawRectangleRounded(PANEL_TARGET_BAR_REC, 0.35, 10, PANEL_BLUE_COLOR);
-
-    DrawTextEx(font_cn, "至少得分", PANEL_TARGET_TEXT_VECTOR, 24, 0, WHITE);
-    ui_draw_text_center(font_big, TextFormat("%d",target), PANEL_TARGET_VECTOR, 48, 0, PANEL_RED_COLOR);
-    ui_draw_text_center(font_small, TextFormat("%d $", bonus), PANEL_BONUS_VECTOR, 36, 0, PANEL_GOLD_COLOR);
-    
-    //回合分数控件
-    DrawRectangleRounded(PANEL_SCORE_BG_REC, 0.3, 10, PANEL_BLACK_COLOR);//下层
-    DrawRectangleRounded(PANEL_SCORE_UP_REC, 0.35, 10, PANEL_GREY_COLOR);//上层
-
-    DrawTextEx(font_cn, "回合", PANEL_ROUND_SCORE_TEXT_VECTOR, 22, 0, WHITE);
-    DrawTextEx(font_cn, "分数", PANEL_SCORE_TEXT_VECTOR, 22, 0, WHITE);
-    ui_draw_text_center(font_big, TextFormat("%d",score), PANEL_SCORE_VECTOR, 60, 0, WHITE);
-    
-    //计算分数控件
-    DrawRectangleRounded(PANEL_SCORE_CAL_BG_REC, 0.12, 10, PANEL_BLACK_COLOR);
-    DrawRectangleRounded(PANEL_SCORE_CAL_LEFT_REC, 0.3, 10, PANEL_BLUE_COLOR);
-    DrawRectangleRounded(PANEL_SCORE_CAL_RIGHT_REC, 0.3, 10, PANEL_RED_COLOR);
-    
-    if (chip > 0) {
-        Vector2 pos = {
-            PANEL_SCORE_CAL_BG_REC.x + PANEL_SCORE_CAL_BG_REC.width / 2,
-            (PANEL_SCORE_CAL_BG_REC.y + PANEL_SCORE_CAL_LEFT_REC.y) / 2 - 20
-        };
-        ui_draw_text_center(font_cn, HAND_TYPE_NAME[eval_hand_type()], pos, 36, 0, WHITE);
-    }
-
-    ui_draw_text_center(font_small, TextFormat("%d",chip), PANEL_CHIP_VECTOR, 48, 0, WHITE);
-    DrawTextEx(font_big, "X", PANEL_X_VECTOR, 56, 0, PANEL_RED_COLOR);
-    ui_draw_text_center(font_small, TextFormat("%d",mul), PANEL_MUL_VECTOR, 48, 0, WHITE);
-    
-    //出牌弃牌控件
-    DrawRectangleRounded(PANEL_PLAYCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
-    DrawRectangleRounded(PANEL_PLAYCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
-    DrawRectangleRounded(PANEL_DISCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
-    DrawRectangleRounded(PANEL_DISCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
-
-    DrawTextEx(font_cn, "出牌", PANEL_PLAY_VECTOR, 24, 0, WHITE);
-    ui_draw_text_center(font_big, TextFormat("%d",plays_times), PANEL_PLAY_CNT_VECTOR, 48, 0, PANEL_BLUE_COLOR);
-    DrawTextEx(font_cn, "弃牌", PANEL_DISCARD_VECTOR, 24, 0, WHITE);
-    ui_draw_text_center(font_big, TextFormat("%d",discards_times), PANEL_DISCARD_CNT_VECTOR, 48, 0, PANEL_RED_COLOR);
-
-    //金币控件
-    DrawRectangleRounded(PANEL_MONEY_REC, 0.2, 10, PANEL_BLACK_COLOR);
-    DrawRectangleRounded(PANEL_MONEY_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
-
-    ui_draw_text_center(font_big, TextFormat("$ %d",money), PANEL_MONEY_VECTOR, 60, 0, PANEL_GOLD_COLOR);
-
-    //游戏流程控件
-    DrawRectangleRounded(PANEL_ROUND_REC, 0.22, 10, PANEL_BLACK_COLOR);
-    DrawRectangleRounded(PANEL_ROUND_UP_REC, 0.35, 10, PANEL_GREY_COLOR);
-
-    DrawTextEx(font_cn, "回合", PANEL_ROUND_TEXT_VECTOR, 24, 0, WHITE);
-    ui_draw_text_center(font_big, TextFormat("%d",round_no), PANEL_ROUND_VECTOR, 54, 0, PANEL_ORANGE_COLOR);
-
-    //浙大校徽绘制
-    Color logo_blue_color = BLUE;
-    if (state == GS_PLAYING && switch_timer > 0) {
-        logo_blue_color = ColorBrightness(BLUE, 0.8f * (1.0f - switch_timer / 0.15f));
-    }
-    DrawTexturePro(
-        zju_logo, 
-        (Rectangle){0, 0, (float)zju_logo.width, (float)zju_logo.height},
-        (Rectangle){49, 612, 92, 92},
-        (Vector2){0, 0},
-        0, logo_blue_color);
-}
-
-static void ui_draw_hand(void)//手牌绘制
-{
-    //---------- 手牌绘制 ----------
-    for(int i = 0; i < hand_show_cnt; i++){
-        if(hand[i] < 0 || hand[i] >= 52) continue; //越界保护
-        float hand_center_index = (HAND_SIZE - 1) * 0.5f;//相对偏移中心
-        DrawTexturePro(
-            card_tex[hand[i]],
-            //纹理裁剪大小
-            (Rectangle){ 0, 0, (float)card_tex[hand[i]].width, (float)card_tex[hand[i]].height },
-            //绘制位置（左上坐标x， y， 宽， 高）
-            ui_hand_rec(i),
-            //旋转中心
-            (Vector2){ 56, 76 },
-            //旋转角度
-            TILT*(i - hand_center_index),
-            //染色
-            WHITE
-        );
-        //DrawRectangleLinesEx(ui_hand_rec(i), 1, RED);
-        //DrawRectangleLinesEx(ui_view_hand_rec(i), 1, RED);
-    }
-}
-
-static void ui_draw_back(Texture2D back_tex)//卡背绘制
-{
-    DrawTexturePro(
-        back_tex,
-        //纹理裁剪大小
-        (Rectangle){ 0, 0, (float)back_tex.width, (float)back_tex.height },
-        //绘制位置（左上坐标x， y， 宽， 高）
-        (Rectangle){ BACK_X, BACK_Y, CARD_TEX_WIDTH, CARD_TEX_HEIGHT },
-        //旋转中心
-        (Vector2){ 56, 76 },
-        //旋转角度
-        0,
-        //染色
-        WHITE
-    );
-}
-
-static void ui_draw_btn(void)//出牌弃牌按钮绘制
-{
-    Color play_color = PANEL_BLUE_COLOR;
-    bool play_disabled = plays_times <= 0 || selected_cnt > 0;
-    if (play_disabled) {
-        play_color = ColorBrightness(play_color, -0.45f);//禁用按钮，压暗
-    } else if (btn_play_flash > 0) {
-        play_color = ColorBrightness(play_color, 0.45f * btn_play_flash / 0.15f);
-    }
-
-    Color discard_color = PANEL_RED_COLOR;
-    if (discards_times <= 0) {
-        discard_color = ColorBrightness(discard_color, -0.45f);
-    } else if (btn_discard_flash > 0) {
-        discard_color = ColorBrightness(discard_color, 0.45f * btn_discard_flash / 0.15f);
-    }
-
-    DrawRectangleRounded(BTN_PLAYCARD_REC, 0.3, 10, play_color);
-    DrawRectangleRounded(BTN_DISCARD_REC, 0.3, 10, discard_color);
-
-    
-    Color text_dark_color = play_disabled ? ColorBrightness(WHITE, -0.55f) : WHITE;
-    DrawTextEx(font_cn, "出牌", BTN_PLAY_VECTOR, 48, 0, text_dark_color);
-
-    text_dark_color = (discards_times <= 0) ? ColorBrightness(WHITE, -0.55f) : WHITE;
-    DrawTextEx(font_cn, "弃牌", BTN_DISCARD_VECTOR, 48, 0, text_dark_color);
-}
-
-static void ui_draw_sort_btn(void)//理牌按钮绘制
-{
-    DrawRectangleRounded(BTN_SORT_REC, 0.25, 10, ColorBrightness(BTN_SORT_COLOR, 0.45*btn_sort_flash/0.15));
-    ui_draw_text_center(font_cn, "理牌", (Vector2){682, 636}, 24, 0, WHITE);
-}
-
-static void ui_draw_joker(void)//小丑牌绘制
-{
-    DrawRectangleRounded(JOKER_SLOT_REC, 0.15, 10, JOKER_SLOT_COLOR);   
+    //算缩放
+    float window_width  = (float)GetScreenWidth();
+    float window_height = (float)GetScreenHeight();
+    camera.zoom = fminf(window_width / BG_WIDTH, window_height / BG_HEIGHT);
+    camera.offset  = (Vector2){
+        (window_width  - BG_WIDTH  * camera.zoom) * 0.5f,
+        (window_height - BG_HEIGHT * camera.zoom) * 0.5f
+    };
 }
 
 static Vector2 ui_screen_to_world(Vector2 mouse_screen_vector)//将屏幕坐标转换为世界坐标
 {
     Vector2 mouse_world_vector = GetScreenToWorld2D(mouse_screen_vector, camera);
-    
+
     if (mouse_world_vector.x < 0 || mouse_world_vector.x >= BG_WIDTH || mouse_world_vector.y < 0 || mouse_world_vector.y >= BG_HEIGHT)
         mouse_world_vector = (Vector2){-1, -1};
     return mouse_world_vector;
@@ -347,6 +193,60 @@ static Rectangle ui_view_hand_rec(int i)//算出手牌显示位置
     return r;
 }
 
+// ---------- 牌堆与排序 ----------
+void ui_shuffle(Card * Deck, int n)//洗牌函数
+{
+    for(int i = n - 1; i > 0; i--){
+        int j = rand()%(i + 1);
+        Card temp = Deck[i];
+        Deck[i] = Deck[j];
+        Deck[j] = temp;
+    }
+}
+
+static int ui_fill_one_hand(void)//抽一张牌
+{
+    for(int i = 0; i < HAND_SIZE; i++){
+        if (deck_top >= Deck + 52)//牌堆空了，牌堆顶指针指到外面
+            return false;
+        if(hand[i] == -1){//找第一个空位
+            hand[i] = 4*deck_top->rank + deck_top->suit;
+            deck_top++;
+            cards_left--;
+            hand_cnt++;
+            return true;
+        }
+    }
+    return false;//手牌已满，未进入循环
+}
+
+static void ui_sort_suit_card(int cnt, int *v)//按花色排序
+{
+    for(int i = 0; i < cnt - 1; i++){
+        for(int j = 0; j < cnt - 1 - i; j++){
+            if(v[j] > v[j + 1]){
+                int temp = v[j];
+                v[j] = v[j + 1];
+                v[j + 1] = temp;
+            }
+        }
+    }
+}
+
+static void ui_sort_rank_card(int cnt, int *v)//按点数排序
+{
+    for(int i = 0; i < cnt - 1; i++){
+        for(int j = 0; j < cnt - 1 - i; j++){
+            if(v[j]/4 > v[j + 1]/4){
+                int temp = v[j];
+                v[j] = v[j + 1];
+                v[j + 1] = temp;
+            }
+        }
+    }
+}
+
+// ---------- 手牌操作与计分预览 ----------
 static void ui_update_preview(void)//预览筹码与倍率值
 {
     preview_cnt = 0;
@@ -376,6 +276,17 @@ static void ui_select_hand(Vector2 mouse_world_vector)//点击手牌处理,注�
             break;//点击到上层手牌后退出循环，防止重复选牌
         }
     }
+}
+
+static void ui_sort_hand(void)
+{
+    ui_sort_suit_card(hand_cnt, hand);
+    ui_sort_rank_card(hand_cnt, hand);
+    hand_show_cnt = 0;//点击理牌后，展示手牌清空
+    hand_sort_show_timer = 0;//补牌间隔清零
+    for (int i = 0; i < HAND_SIZE; i++)//排序后清空选中，防止错位
+        hand_selected[i] = 0;
+    ui_update_preview();//理牌更新预览
 }
 
 static void ui_remove_hand(void)//将剩余手牌整理到左边
@@ -447,77 +358,7 @@ static int ui_discards(void)//弃牌处理
     return true;
 }
 
-static void ui_draw_play(void)//出牌绘制
-{
-    for (int i = 0; i < selected_cnt; i++){
-        if (card_selected[i] < 0 || card_selected[i] >= 52)//校验
-            continue;
-        if(card_play_elapsed > 0.2*i){
-            DrawTexturePro(
-                card_tex[card_selected[i]],
-                (Rectangle){0, 0, (float)card_tex[card_selected[i]].width, (float)card_tex[card_selected[i]].height},
-                (Rectangle){BTN_CENTER_X - (selected_cnt*112 + (selected_cnt - 1)*10)/2.0 + 56 + i*122, 310, CARD_TEX_WIDTH, CARD_TEX_HEIGHT},
-                (Vector2){56, 76},
-                0, WHITE);
-        }
-    }
-    if(selected_cnt > 0 && card_play_elapsed >= ui_score_show_start()){
-        ui_draw_text_center(font_big, TextFormat("+%d", score_gain), (Vector2){BTN_CENTER_X, 175}, 60, 0, WHITE);//画加分飘字
-    }
-}
-
-void ui_shuffle(Card * Deck, int n)//洗牌函数
-{
-    for(int i = n - 1; i > 0; i--){
-        int j = rand()%(i + 1);
-        Card temp = Deck[i];
-        Deck[i] = Deck[j];
-        Deck[j] = temp;
-    }
-}
-
-static void ui_sort_suit_card(int cnt, int *v)//按花色排序
-{
-    for(int i = 0; i < cnt - 1; i++){
-        for(int j = 0; j < cnt - 1 - i; j++){
-            if(v[j] > v[j + 1]){
-                int temp = v[j];
-                v[j] = v[j + 1];
-                v[j + 1] = temp;
-            }
-        }
-    }
-}
-
-static void ui_sort_rank_card(int cnt, int *v)//按点数排序
-{
-    for(int i = 0; i < cnt - 1; i++){
-        for(int j = 0; j < cnt - 1 - i; j++){
-            if(v[j]/4 > v[j + 1]/4){
-                int temp = v[j];
-                v[j] = v[j + 1];
-                v[j + 1] = temp;
-            }
-        }
-    }
-}
-
-static int ui_fill_one_hand(void)//抽一张牌
-{   
-    for(int i = 0; i < HAND_SIZE; i++){
-        if (deck_top >= Deck + 52)//牌堆空了，牌堆顶指针指到外面
-            return false;
-        if(hand[i] == -1){//找第一个空位
-            hand[i] = 4*deck_top->rank + deck_top->suit;
-            deck_top++;
-            cards_left--;
-            hand_cnt++;
-            return true;
-        }
-    }
-    return false;//手牌已满，未进入循环
-}
-
+// ---------- 新开局与界面切换 ----------
 static void ui_start_new_game(void)//初始化函数
 {
      Game_NewRun();
@@ -541,11 +382,381 @@ static void ui_start_new_game(void)//初始化函数
     ui_update_preview();//初始化预览
 }
 
+static void ui_update_transition(float time_per_frame)//开始游戏按钮处理
+{
+    if (switch_timer <= 0)
+        return;
+
+    switch_timer += time_per_frame;
+    if (switch_timer < 0.15f)
+        return;
+
+    switch_timer = 0;
+    if (state == GS_MENU)
+        ui_start_new_game();
+    else if (state == GS_PLAYING)
+        state = GS_MENU;
+}
+
+// ---------- 牌局输入与动画 ----------
+static void ui_handle_play_input(Vector2 mouse_world_vector)
+{
+    if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        return;
+
+    if (CheckCollisionPointCircle(mouse_world_vector, (Vector2){95, 658}, 46)) {
+        if (switch_timer == 0)
+            switch_timer = 0.0001f;
+    } else if (CheckCollisionPointRec(mouse_world_vector, BTN_PLAYCARD_REC)) {
+        if (ui_play())
+            btn_play_flash = 0.15f;
+    } else if (CheckCollisionPointRec(mouse_world_vector, BTN_DISCARD_REC)) {
+        if (ui_discards())
+            btn_discard_flash = 0.15f;
+    } else if (CheckCollisionPointRec(mouse_world_vector, BTN_SORT_REC)) {
+        btn_sort_flash = 0.15f;
+        ui_sort_hand();
+    } else {
+        ui_select_hand(mouse_world_vector);
+    }
+}
+
+static void ui_update_btn_flash(float time_per_frame)
+{
+    if(btn_play_flash > 0){//按钮闪光颜色衰减
+        btn_play_flash -= time_per_frame;
+    }
+    if(btn_discard_flash > 0){
+        btn_discard_flash -= time_per_frame;
+    }
+    if(btn_sort_flash > 0){
+        btn_sort_flash -= time_per_frame;
+    }
+}
+
+static float ui_score_show_start(void)
+{
+    return 0.2f * selected_cnt + 0.3f;
+}
+
+static void ui_update_play_animation(float time_per_frame)
+{
+    if (selected_cnt == 0)
+        return;
+
+    card_play_elapsed += time_per_frame;
+    if (card_play_elapsed < ui_score_show_start() + SCORE_SHOW_TIME)
+        return;
+
+    // 飘字结束后结算一次，再用最终分数判断胜负
+    score += score_gain;
+    selected_cnt = 0;
+    card_play_elapsed = 0;
+    score_gain = 0;
+    ui_update_preview();
+    Game_Judging();
+}
+
+static void ui_update_hand_animation(float time_per_frame)
+{
+    if(hand_refill_timer < 0.1 && hand_cnt < HAND_SIZE){//补牌间隔计时
+        hand_refill_timer += time_per_frame;
+    }
+    if(hand_show_cnt < hand_cnt){//实际展示手牌小于真实手牌数时补牌（理牌）
+        hand_sort_show_timer += time_per_frame;
+        if(hand_sort_show_timer >= 0.1) {
+            hand_show_cnt++;
+            PlaySound(hand_fill_sound);
+            hand_sort_show_timer = 0;//理牌时间间隔清零
+        }
+    }
+
+    if(hand_refill_timer >= 0.1){//经过补牌间隔时间，开始补牌
+        ui_fill_one_hand();
+        hand_refill_timer = 0;//重新计时
+    }
+}
+
+// ---------- 各界面状态更新 ----------
+static void ui_update_intro(float time_per_frame)
+{
+    intro_timer += time_per_frame;//开场动画播放时间
+    if(intro_timer < 0.8)
+        zju_name_alpha = intro_timer/0.8;//0.8秒渐进
+    else if(intro_timer < 2.0)
+        zju_name_alpha = 1.0;
+    else if(intro_timer <= 2.6)
+        zju_name_alpha = 1.0 - (intro_timer - 2.0)/0.6;//0.6秒渐出
+    else if(intro_timer > 2.6){
+        state = GS_MENU;
+    }
+}
+
+static void ui_update_menu(Vector2 mouse_world_vector, float time_per_frame)
+{
+    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        if(CheckCollisionPointRec(mouse_world_vector, BTN_START_REC) && switch_timer == 0){
+            switch_timer = 0.0001f;//启动转换界面计时
+            btn_start_flash = 0.15;
+        }
+    }
+    if (btn_start_flash > 0)
+        btn_start_flash -= time_per_frame;
+}
+
+static void ui_update_playing(Vector2 mouse_world_vector, float time_per_frame)
+{
+    ui_handle_play_input(mouse_world_vector);
+    ui_update_btn_flash(time_per_frame);
+    ui_update_play_animation(time_per_frame);
+
+    // 结算可能已切换到过关、胜利或失败界面
+    if (state == GS_PLAYING)
+        ui_update_hand_animation(time_per_frame);
+}
+
+static void ui_update_result(Vector2 mouse_world_vector)
+{
+    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        if(CheckCollisionPointRec(mouse_world_vector, (Rectangle){377, 518, 273, 76})){
+            ui_start_new_game();//再来一局
+        }else if(CheckCollisionPointRec(mouse_world_vector, (Rectangle){669, 520, 235, 72})){
+            state = GS_MENU;//返回主菜单
+        }
+    }
+}
+
+// ---------- 绘图函数 ----------
+static void ui_draw_text_center(Font font, const char * s, Vector2 vector, float fontsize, float spacing, Color color)//居中打印文字
+{
+    float text_width = MeasureTextEx(font, s, fontsize, 0).x;
+    DrawTextEx(font, s, (Vector2){vector.x - text_width/2.0, vector.y}, fontsize, spacing, color);
+}
+
+static void ui_draw_menu(void){//绘制菜单
+    //开始背景绘制
+    Bg_Draw();//背景动画
+    DrawTexturePro(
+        menu_logo,
+        (Rectangle){0, 0, menu_logo.width, menu_logo.height},
+        (Rectangle){BG_WIDTH / 2.0f, 280, menu_logo.width * 0.6f, menu_logo.height * 0.6f},
+        (Vector2){menu_logo.width * 0.3f, menu_logo.height * 0.3f},
+        0,
+        WHITE
+    );
+    //开始按钮绘制
+    DrawRectangleRounded(BTN_START_REC, 0.3, 10, ColorBrightness(PANEL_BLUE_COLOR, 0.45f * btn_start_flash / 0.15f));
+    ui_draw_text_center(font_cn, "开始游戏",
+        (Vector2){BTN_START_REC.x + BTN_START_REC.width/2,
+                    BTN_START_REC.y + 11},
+        48, 0, WHITE);
+}
+
+static void ui_draw_panel(void)//计分板绘制
+{
+    //主背景
+    DrawRectangle(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_GREY_COLOR);//背景底色
+    DrawRectangle(PANEL_X - EDGELINE_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
+    DrawRectangle(PANEL_X + PANEL_WIDTH, PANEL_Y, EDGELINE_WIDTH, PANEL_HEIGHT, PANEL_EDGELINE_COLOR);
+
+    //绘制目标分数控件
+    DrawRectangleRounded(PANEL_TARGET_DOWN_REC, 0.1, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_TARGET_BG_REC, 0.15, 10, PANEL_BGBLUE_COLOR);
+    DrawRectangleRounded(PANEL_TARGET_UP_REC, 0.3, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_TARGET_BAR_REC, 0.35, 10, PANEL_BLUE_COLOR);
+
+    DrawTextEx(font_cn, "至少得分", PANEL_TARGET_TEXT_VECTOR, 24, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d",target), PANEL_TARGET_VECTOR, 48, 0, PANEL_RED_COLOR);
+    ui_draw_text_center(font_small, TextFormat("%d $", bonus), PANEL_BONUS_VECTOR, 36, 0, PANEL_GOLD_COLOR);
+
+    //回合分数控件
+    DrawRectangleRounded(PANEL_SCORE_BG_REC, 0.3, 10, PANEL_BLACK_COLOR);//下层
+    DrawRectangleRounded(PANEL_SCORE_UP_REC, 0.35, 10, PANEL_GREY_COLOR);//上层
+
+    DrawTextEx(font_cn, "回合", PANEL_ROUND_SCORE_TEXT_VECTOR, 22, 0, WHITE);
+    DrawTextEx(font_cn, "分数", PANEL_SCORE_TEXT_VECTOR, 22, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d",score), PANEL_SCORE_VECTOR, 60, 0, WHITE);
+
+    //计算分数控件
+    DrawRectangleRounded(PANEL_SCORE_CAL_BG_REC, 0.12, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_SCORE_CAL_LEFT_REC, 0.3, 10, PANEL_BLUE_COLOR);
+    DrawRectangleRounded(PANEL_SCORE_CAL_RIGHT_REC, 0.3, 10, PANEL_RED_COLOR);
+
+    if (chip > 0) {
+        Vector2 pos = {
+            PANEL_SCORE_CAL_BG_REC.x + PANEL_SCORE_CAL_BG_REC.width / 2,
+            (PANEL_SCORE_CAL_BG_REC.y + PANEL_SCORE_CAL_LEFT_REC.y) / 2 - 20
+        };
+        ui_draw_text_center(font_cn, HAND_TYPE_NAME[eval_hand_type()], pos, 36, 0, WHITE);
+    }
+
+    ui_draw_text_center(font_small, TextFormat("%d",chip), PANEL_CHIP_VECTOR, 48, 0, WHITE);
+    DrawTextEx(font_big, "X", PANEL_X_VECTOR, 56, 0, PANEL_RED_COLOR);
+    ui_draw_text_center(font_small, TextFormat("%d",mul), PANEL_MUL_VECTOR, 48, 0, WHITE);
+
+    //出牌弃牌控件
+    DrawRectangleRounded(PANEL_PLAYCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_PLAYCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
+    DrawRectangleRounded(PANEL_DISCARD_REC, 0.25, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_DISCARD_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
+
+    DrawTextEx(font_cn, "出牌", PANEL_PLAY_VECTOR, 24, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d",plays_times), PANEL_PLAY_CNT_VECTOR, 48, 0, PANEL_BLUE_COLOR);
+    DrawTextEx(font_cn, "弃牌", PANEL_DISCARD_VECTOR, 24, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d",discards_times), PANEL_DISCARD_CNT_VECTOR, 48, 0, PANEL_RED_COLOR);
+
+    //金币控件
+    DrawRectangleRounded(PANEL_MONEY_REC, 0.2, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_MONEY_UP_REC, 0.3, 10, PANEL_GREY_COLOR);
+
+    ui_draw_text_center(font_big, TextFormat("$ %d",money), PANEL_MONEY_VECTOR, 60, 0, PANEL_GOLD_COLOR);
+
+    //游戏流程控件
+    DrawRectangleRounded(PANEL_ROUND_REC, 0.22, 10, PANEL_BLACK_COLOR);
+    DrawRectangleRounded(PANEL_ROUND_UP_REC, 0.35, 10, PANEL_GREY_COLOR);
+
+    DrawTextEx(font_cn, "回合", PANEL_ROUND_TEXT_VECTOR, 24, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d",round_no), PANEL_ROUND_VECTOR, 54, 0, PANEL_ORANGE_COLOR);
+
+    //浙大校徽绘制
+    Color logo_blue_color = BLUE;
+    if (state == GS_PLAYING && switch_timer > 0) {
+        logo_blue_color = ColorBrightness(BLUE, 0.8f * (1.0f - switch_timer / 0.15f));
+    }
+    DrawTexturePro(
+        zju_logo,
+        (Rectangle){0, 0, (float)zju_logo.width, (float)zju_logo.height},
+        (Rectangle){49, 612, 92, 92},
+        (Vector2){0, 0},
+        0, logo_blue_color);
+}
+
+static void ui_draw_hand(void)//手牌绘制
+{
+    //---------- 手牌绘制 ----------
+    for(int i = 0; i < hand_show_cnt; i++){
+        if(hand[i] < 0 || hand[i] >= 52) continue; //越界保护
+        float hand_center_index = (HAND_SIZE - 1) * 0.5f;//相对偏移中心
+        DrawTexturePro(
+            card_tex[hand[i]],
+            //纹理裁剪大小
+            (Rectangle){ 0, 0, (float)card_tex[hand[i]].width, (float)card_tex[hand[i]].height },
+            //绘制位置（左上坐标x， y， 宽， 高）
+            ui_hand_rec(i),
+            //旋转中心
+            (Vector2){ 56, 76 },
+            //旋转角度
+            TILT*(i - hand_center_index),
+            //染色
+            WHITE
+        );
+        //DrawRectangleLinesEx(ui_hand_rec(i), 1, RED);
+        //DrawRectangleLinesEx(ui_view_hand_rec(i), 1, RED);
+    }
+}
+
+static void ui_draw_play(void)//出牌绘制
+{
+    for (int i = 0; i < selected_cnt; i++){
+        if (card_selected[i] < 0 || card_selected[i] >= 52)//校验
+            continue;
+        if(card_play_elapsed > 0.2*i){
+            DrawTexturePro(
+                card_tex[card_selected[i]],
+                (Rectangle){0, 0, (float)card_tex[card_selected[i]].width, (float)card_tex[card_selected[i]].height},
+                (Rectangle){BTN_CENTER_X - (selected_cnt*112 + (selected_cnt - 1)*10)/2.0 + 56 + i*122, 310, CARD_TEX_WIDTH, CARD_TEX_HEIGHT},
+                (Vector2){56, 76},
+                0, WHITE);
+        }
+    }
+    if(selected_cnt > 0 && card_play_elapsed >= ui_score_show_start()){
+        ui_draw_text_center(font_big, TextFormat("+%d", score_gain), (Vector2){BTN_CENTER_X, 175}, 60, 0, WHITE);//画加分飘字
+    }
+}
+
+static void ui_draw_back(Texture2D back_tex)//卡背绘制
+{
+    DrawTexturePro(
+        back_tex,
+        //纹理裁剪大小
+        (Rectangle){ 0, 0, (float)back_tex.width, (float)back_tex.height },
+        //绘制位置（左上坐标x， y， 宽， 高）
+        (Rectangle){ BACK_X, BACK_Y, CARD_TEX_WIDTH, CARD_TEX_HEIGHT },
+        //旋转中心
+        (Vector2){ 56, 76 },
+        //旋转角度
+        0,
+        //染色
+        WHITE
+    );
+}
+
+static void ui_draw_btn(void)//出牌弃牌按钮绘制
+{
+    Color play_color = PANEL_BLUE_COLOR;
+    bool play_disabled = plays_times <= 0 || selected_cnt > 0;
+    if (play_disabled) {
+        play_color = ColorBrightness(play_color, -0.45f);//禁用按钮，压暗
+    } else if (btn_play_flash > 0) {
+        play_color = ColorBrightness(play_color, 0.45f * btn_play_flash / 0.15f);
+    }
+
+    Color discard_color = PANEL_RED_COLOR;
+    if (discards_times <= 0) {
+        discard_color = ColorBrightness(discard_color, -0.45f);
+    } else if (btn_discard_flash > 0) {
+        discard_color = ColorBrightness(discard_color, 0.45f * btn_discard_flash / 0.15f);
+    }
+
+    DrawRectangleRounded(BTN_PLAYCARD_REC, 0.3, 10, play_color);
+    DrawRectangleRounded(BTN_DISCARD_REC, 0.3, 10, discard_color);
+
+
+    Color text_dark_color = play_disabled ? ColorBrightness(WHITE, -0.55f) : WHITE;
+    DrawTextEx(font_cn, "出牌", BTN_PLAY_VECTOR, 48, 0, text_dark_color);
+
+    text_dark_color = (discards_times <= 0) ? ColorBrightness(WHITE, -0.55f) : WHITE;
+    DrawTextEx(font_cn, "弃牌", BTN_DISCARD_VECTOR, 48, 0, text_dark_color);
+}
+
+static void ui_draw_sort_btn(void)//理牌按钮绘制
+{
+    DrawRectangleRounded(BTN_SORT_REC, 0.25, 10, ColorBrightness(BTN_SORT_COLOR, 0.45*btn_sort_flash/0.15));
+    ui_draw_text_center(font_cn, "理牌", (Vector2){682, 636}, 24, 0, WHITE);
+}
+
+static void ui_draw_joker(void)//小丑牌绘制
+{
+    DrawRectangleRounded(JOKER_SLOT_REC, 0.15, 10, JOKER_SLOT_COLOR);
+}
+
+static void ui_draw_win(void)//胜利界面绘制
+{
+    Bg_Draw();
+    DrawTexturePro(win_tex, (Rectangle){0, 0, 1300, 1200}, (Rectangle){315, 60, 650, 600}, (Vector2){0, 0}, 0, PANEL_RED_COLOR);
+    ui_draw_text_center(font_small, TextFormat("%d", FINAL_ROUND),
+    (Vector2){704, 339}, 36, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d", score),
+    (Vector2){515, 428}, 60, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d", target),
+    (Vector2){768, 428}, 60, 0, WHITE);
+}
+
+static void ui_draw_fail(void)//失败界面绘制
+{
+    Bg_Draw();
+    DrawTexturePro(fail_tex, (Rectangle){0, 0, 1300, 1200}, (Rectangle){315, 60, 650, 600}, (Vector2){0, 0}, 0, PANEL_RED_COLOR);
+    ui_draw_text_center(font_big, TextFormat("%d", score),
+    (Vector2){515, 428}, 60, 0, WHITE);
+    ui_draw_text_center(font_big, TextFormat("%d", target),
+    (Vector2){768, 428}, 60, 0, WHITE);
+}
+
+// ---------- UI 公共接口 ----------
 void ui_init(void)//封装初始化
 {
     //---------- 生成随机数种子 ----------
     srand((unsigned)time(NULL));
-    
 
     //按点数从小到大为扑克牌初始化，顺序为红桃2，黑桃2，梅花2，方片2，红桃3···
     for(int i = 0; i < 13; i++){
@@ -558,7 +769,6 @@ void ui_init(void)//封装初始化
         Deck[i] = poker[i];
     }
 
-
     //---------- 随机配色主题 ----------
     theme = THEMES[rand() % THEME_COUNT];
     //---------- 随机卡背样式 ----------
@@ -569,144 +779,38 @@ void ui_init(void)//封装初始化
     Bg_Init();//开始界面初始化
 }
 
-void ui_update(void)//每帧更新
+void ui_update(void)//更新
 {
-    Vector2 mouse_world_vector;
-    float time_per_frame;
-    //给每帧时间设置上限
-        time_per_frame = GetFrameTime();
-        if (time_per_frame > 0.02f)
-            time_per_frame = 0.02f;
-        //算缩放
-        float window_width  = (float)GetScreenWidth();
-        float window_height = (float)GetScreenHeight();
-        camera.zoom = fminf(window_width / BG_WIDTH, window_height / BG_HEIGHT);
-        camera.offset  = (Vector2){
-            (window_width  - BG_WIDTH  * camera.zoom) * 0.5f,
-            (window_height - BG_HEIGHT * camera.zoom) * 0.5f
-        };
-        //获得鼠标位置
-        mouse_world_vector = ui_screen_to_world(GetMousePosition());
-        //状态切换
-        if(switch_timer > 0){
-            switch_timer += time_per_frame;
-        }
-        if(switch_timer >= 0.15f){
-            switch_timer = 0;
-            switch(state){
-                case GS_INTRO:
-                    state = GS_MENU;
-                    break;
-                case GS_MENU:
-                    ui_start_new_game();
-                    break;
-                case GS_PLAYING:
-                    state = GS_MENU;
-                    break;
-                default:
-                    break;
-            }
-        }
-        //---------- 状态更新 ----------
-        switch(state){
-            case GS_INTRO:
-                intro_timer += time_per_frame;//开场动画播放时间
-                /*if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                    state = GS_MENU;
-                }*/
-                if(intro_timer < 0.8)
-                    zju_name_alpha = intro_timer/0.8;//0.8秒渐进
-                else if(intro_timer < 2.0) 
-                    zju_name_alpha = 1.0;
-                else if(intro_timer <= 2.6)
-                    zju_name_alpha = 1.0 - (intro_timer - 2.0)/0.6;//0.6秒渐出
-                else if(intro_timer > 2.6){
-                    state = GS_MENU;
-                }
-                break;
-            case GS_MENU:
-                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                    if(CheckCollisionPointRec(mouse_world_vector, BTN_START_REC) && switch_timer == 0){
-                        switch_timer = 0.0001f;//启动转换界面计时
-                        btn_start_flash = 0.15;
-                    }
-                }
-                if (btn_start_flash > 0)
-                    btn_start_flash -= time_per_frame;
-                break;
-            case GS_PLAYING:
-                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                    if(CheckCollisionPointCircle(mouse_world_vector, (Vector2){95, 658}, 46) && switch_timer == 0){//点击浙大校徽返回菜单界面
-                        switch_timer = 0.0001f;//启动返回菜单计时
-                    }
-                    if(CheckCollisionPointRec(mouse_world_vector, BTN_PLAYCARD_REC)){//出牌
-                        if(ui_play()){
-                            btn_play_flash = 0.15;//闪光时间设置
-                        }
-                    }else if(CheckCollisionPointRec(mouse_world_vector, BTN_DISCARD_REC)){//弃牌
-                        if(ui_discards()){
-                            btn_discard_flash = 0.15;
-                        }
-                    }else if(CheckCollisionPointRec(mouse_world_vector, BTN_SORT_REC)){//理牌
-                        btn_sort_flash = 0.15;//理牌按钮闪光
-                        ui_sort_suit_card(hand_cnt, hand);
-                        ui_sort_rank_card(hand_cnt, hand);
-                        hand_show_cnt = 0;//点击理牌后，展示手牌清空
-                        hand_sort_show_timer = 0;//补牌间隔清零
-                        for (int i = 0; i < HAND_SIZE; i++)//排序后清空选中，防止错位
-                            hand_selected[i] = 0;
-                        ui_update_preview();//理牌更新预览
-                    }else{
-                        ui_select_hand(mouse_world_vector);//鼠标点击手牌判断
-                    }
-                }
-                
-                if(btn_play_flash > 0){//按钮闪光颜色衰减
-                    btn_play_flash -= time_per_frame;
-                }
-                if(btn_discard_flash > 0){
-                    btn_discard_flash -= time_per_frame;
-                }
-                if(btn_sort_flash > 0){
-                    btn_sort_flash -= time_per_frame;
-                }
-                if(selected_cnt > 0){//计时器时间流逝
-                    card_play_elapsed += time_per_frame;
-                }
-                if(hand_refill_timer < 0.1 && hand_cnt < HAND_SIZE){//补牌间隔计时
-                    hand_refill_timer += time_per_frame;
-                }
-                if(hand_show_cnt < hand_cnt){//实际展示手牌小于真实手牌数时补牌（理牌）
-                    hand_sort_show_timer += time_per_frame;
-                    if(hand_sort_show_timer >= 0.1) {
-                        hand_show_cnt++;
-                        PlaySound(hand_fill_sound);
-                        hand_sort_show_timer = 0;//理牌时间间隔清零
-                    }
-                }
+    float time_per_frame = fminf(GetFrameTime(), 0.02f);
+    ui_update_camera();
+    Vector2 mouse_world_vector = ui_screen_to_world(GetMousePosition());
 
-                if(selected_cnt > 0 && card_play_elapsed >= ui_score_show_start() + SCORE_SHOW_TIME){
-                    score += score_gain;//飘字结束后只结算一次
-                    selected_cnt = 0;
-                    card_play_elapsed = 0;
-                    score_gain = 0;
-                    ui_update_preview();//保留动画期间新选的牌
-                }
-                if(hand_refill_timer >= 0.1){//经过补牌间隔时间，开始补牌
-                    ui_fill_one_hand();
-                    hand_refill_timer = 0;//重新计时
-                }
-                break;
-            default:
-                break;
-        }
+    ui_update_transition(time_per_frame);
+    switch (state) {
+        case GS_INTRO:
+            ui_update_intro(time_per_frame);
+            break;
+        case GS_MENU:
+            ui_update_menu(mouse_world_vector, time_per_frame);
+            break;
+        case GS_PLAYING:
+            ui_update_playing(mouse_world_vector, time_per_frame);
+            break;
+        case GS_WIN:
+        case GS_OVER:
+            ui_update_result(mouse_world_vector);
+            break;
+        case GS_CLEAR:
+        case GS_SHOP:
+            break;
+    }
 }
 
 void ui_draw(void)//封装绘图
 {
     BeginMode2D(camera);//进入2D相机模式，画出的图先经过变换再绘制到屏幕上
     switch(state){
-            case GS_INTRO:
+            case GS_INTRO://开场绘制
                 DrawTexturePro(zju_name_blue,
                     (Rectangle){ 0, 0, (float)zju_name_blue.width, (float)zju_name_blue.height },
                     (Rectangle){ 440, 300, 400, 123 },
@@ -714,22 +818,7 @@ void ui_draw(void)//封装绘图
                     Fade(WHITE, zju_name_alpha));
                 break;
             case GS_MENU:
-                //开始背景绘制
-                Bg_Draw();
-                DrawTexturePro(
-                    menu_logo,
-                    (Rectangle){0, 0, menu_logo.width, menu_logo.height},
-                    (Rectangle){BG_WIDTH / 2.0f, 280, menu_logo.width * 0.6f, menu_logo.height * 0.6f},
-                    (Vector2){menu_logo.width * 0.3f, menu_logo.height * 0.3f},
-                    0,
-                    WHITE
-                );
-                //开始按钮绘制
-                DrawRectangleRounded(BTN_START_REC, 0.3, 10, ColorBrightness(PANEL_BLUE_COLOR, 0.45f * btn_start_flash / 0.15f));
-                ui_draw_text_center(font_cn, "开始游戏",
-                        (Vector2){BTN_START_REC.x + BTN_START_REC.width/2,
-                                  BTN_START_REC.y + 11},
-                        48, 0, WHITE);
+                ui_draw_menu();
                 break;
             case GS_PLAYING:
                 //---------- 游戏界面背景绘制 ----------
@@ -749,10 +838,21 @@ void ui_draw(void)//封装绘图
                 //---------- 按钮绘制 ----------
                 ui_draw_btn();//出牌弃牌按钮绘制
                 ui_draw_sort_btn();//理牌按钮绘制
-                
+
                 //---------- 小丑牌槽位绘制 ----------
                 ui_draw_joker();
 
+                break;
+            case GS_CLEAR://当前关卡通过
+
+                break;
+
+            case GS_WIN://最终胜利
+                ui_draw_win();
+                break;
+
+            case GS_OVER:
+                ui_draw_fail();
                 break;
             default:
                 break;
@@ -776,7 +876,9 @@ void ui_unload(void)//封装释放显存
     for(int i = 0; i < 52; i++){
         UnloadTexture(card_tex[i]);
     }
-
+    //---------- 胜利、失败显存释放 ----------
+    UnloadTexture(win_tex);
+    UnloadTexture(fail_tex);
     //---------- 卡背显存释放 ----------
     for(int i = 0; i < 9; i++){
         UnloadTexture(back_tex[i]);
@@ -791,4 +893,3 @@ void ui_unload(void)//封装释放显存
     UnloadSound(hand_fill_sound);
     UnloadSound(card_play_sound);
 }
-
