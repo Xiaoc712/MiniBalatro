@@ -1,10 +1,14 @@
 #ifndef SHOP_H
 #define SHOP_H
 
-void Shop_Init();         //初始化商店参数
+void Shop_Init();         //初始化商店参数,绘制商店前调用一次
 int Shop_Buy(int id);     //购买物品
 int Shop_Sell();          //出售物品
 void Shop_Update();       //刷新
+Joker * Shop_Select();       //抽取三张小丑牌用于展示
+
+double rand01();          //随机比例[0,1)
+
 
 int Shop_Draw();    //绘制商店
 
