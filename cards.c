@@ -5,7 +5,7 @@
 #include "game.h"
 #include <stdlib.h>
 #include "eval.h"
-#define MAX_JOKER_SLOT 5//小丑牌最多同时拥有5张
+
 
 // ---------- 扑克牌数据 ----------
 Card poker[52];
@@ -19,21 +19,8 @@ int hand[HAND_SIZE];
 int hand_cnt = 0;
 int card_selected[CHOSEN_MAX] = {};
 int selected_cnt = 0;
-// 稀有度（对应 COMMON 等）
-typedef enum { COMMON, UNCOMMON, RARE } Rarity;
 typedef struct Joker Joker;
-// 小丑牌效果函数指针（与下方各效果函数的参数一致）
-typedef void (*JokerEffect)(int *card_selected,int selected_cnt,int *chips,int *multiplier,PokerHandType hand_type,Joker *joker_slots);
-typedef struct Joker
-{
-    int id;//牌的序号
-    const char *name;//牌名
-    const char *desc;//介绍
-    JokerEffect effect;//牌效
-    int price;//商店价格
-    Rarity rarity;//稀有度
 
-}Joker;
 
 //小丑牌卡槽，从左到右依次触发效果
 Joker joker_slots[MAX_JOKER_SLOT]=
