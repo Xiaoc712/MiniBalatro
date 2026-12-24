@@ -4,7 +4,7 @@
 
 #include<stdio.h>
 #include<stdlib.h>
-#include<raylib.h>
+
 #include<time.h>
 
 
@@ -48,6 +48,8 @@
 
 #define BUTTON_WIDTH 160
 #define BUTTON_HEIGHT 45
+
+#define FLASH_TIME 0.15f
 
 int Jokers[JOKERS_COUNT] = {0};                                              //存储相应位置的小丑牌是(1)否(0)被买走
 int weight[JOKERS_COUNT] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};      //权重数组，与权之和的比值为抽出的概率
@@ -98,13 +100,56 @@ Color BUTTON_B = { 72, 189, 170, 255 };
 
 Color BUTTON_TEXT = { 26, 22, 48, 255 };
 
+Color FLASH = { 255, 255, 255, 70 };    //闪光
+
 Rectangle slot_Area[SLOT_COUNT];
 Rectangle Update_Button;
 Rectangle Buy_Button;
 
+static Font SHOP_FONT;
+static int shop_font_own = 0;
+static int shop_resources_loaded = 0;
+
+static const char *SHOP_FONT_CHARS =
+    "一三丑个为之于会位余使倍六具出分剩加包半卡印古可合同含四回奸如婪子对小峰帜开弃张心怒怪打敏数方旗时明暴有机条果桃梅槽模次欲段每滑片牌狂狡猾率疯的码神秘积稽空第等筹算精红聪自色花若计让诈贪跨身还野错阴阶险随顺食黑"
+    "刷新购买简介"
+    "$×0123456789+-(),.:/ "
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+static void Shop_LoadResources(void)
+{
+    if (shop_resources_loaded) return;
+
+    char path[256];
+    for (int i = 0; i < JOKERS_COUNT; i++) {
+        snprintf(path, sizeof(path), "./resource/joker/%02d_%s.png", i + 1, JOKER_FILE_NAMES[i]);
+        JOKERS[i] = LoadTexture(path);
+    }
+
+    int cp_count = 0;
+    int *cps = LoadCodepoints(SHOP_FONT_CHARS, &cp_count);
+    SHOP_FONT = LoadFontEx(FONT_PATH, 32, cps, cp_count);
+    UnloadCodepoints(cps);
+    shop_font_own = (SHOP_FONT.texture.id != 0);
+    if (!shop_font_own) SHOP_FONT = GetFontDefault();
+
+    shop_resources_loaded = 1;
+}
+
+static void Shop_UnloadResources(void)
+{
+    if (!shop_resources_loaded) return;
+    for (int i = 0; i < JOKERS_COUNT; i++) {
+        if (JOKERS[i].id != 0) UnloadTexture(JOKERS[i]);
+    }
+    if (shop_font_own) UnloadFont(SHOP_FONT);
+    shop_resources_loaded = 0;
+}
+
 
 void Shop_Init()                               //初始化商店，每次进入商店前调用一次
 {
+    Shop_LoadResources();
     for(int i = 0; i < SHOP_ITEM_COUNT; i++){
         Shop_Items[i]= EMPTY;
     }
@@ -118,15 +163,22 @@ void Shop_Init()                               //初始化商店，每次进入�
         }
     }
 }
-POS Mouse_Movements()
+POS Mouse_Movements(void)
 {
     Vector2 Mouse = GetMousePosition();
-    if(CheckCollisionPointRec(Mouse,slot_Area[0])) return SLOT_01;
-    else if(CheckCollisionPointRec(Mouse,slot_Area[1])) return SLOT_02;
-    else if(CheckCollisionPointRec(Mouse,slot_Area[2])) return SLOT_03;
-    else if(CheckCollisionPointRec(Mouse,Update_Button)) return BUTTON_01;
-    else if(CheckCollisionPointRec(Mouse,Buy_Button)) return BUTTON_02;
-    else return OUT;
+    for (int i = 0; i < SLOT_COUNT; i++) {
+        if (CheckCollisionPointRec(Mouse, slot_Area[i])) {
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) return (POS)(SLOT_01_P + i * 2);
+            return (POS)(SLOT_01 + i * 2);
+        }
+    }
+    if (CheckCollisionPointRec(Mouse, Update_Button)) {
+        return IsMouseButtonPressed(MOUSE_BUTTON_LEFT) ? BUTTON_01_P : BUTTON_01;
+    }
+    if (CheckCollisionPointRec(Mouse, Buy_Button)) {
+        return IsMouseButtonPressed(MOUSE_BUTTON_LEFT) ? BUTTON_02_P : BUTTON_02;
+    }
+    return OUT;
 }
 
 int Shop_Draw(void)                                 //绘制商店
@@ -149,7 +201,7 @@ int Shop_Draw(void)                                 //绘制商店
             SLOT_HEIGHT
         };
         DrawRectangleRec(slot, RARITY[Shop_Items[i].rarity]);
-        if (Shop_Items[i].id >= 0 && Shop_Items[i].id < JOKERS_COUNT) {
+        if (Shop_Items[i].id >= 0 && Shop_Items[i].id < JOKERS_COUNT && JOKERS[Shop_Items[i].id].id != 0) {
             Texture2D tex = JOKERS[Shop_Items[i].id];
             DrawTexturePro(tex,
                 (Rectangle){ 0, 0, (float)tex.width, (float)tex.height },
@@ -174,12 +226,56 @@ int Shop_Draw(void)                                 //绘制商店
     DrawText("BUY",Buy_Button.x + 45,Buy_Button.y + 5,35,BUTTON_TEXT);
 
     M = Mouse_Movements();
+    int desc_idx = 0;
+    if (M == SLOT_02 || M == SLOT_02_P) desc_idx = 1;
+    else if (M == SLOT_03 || M == SLOT_03_P) desc_idx = 2;
+    else if (M == OUT) desc_idx = -1;
+    if (Shop_Items[desc_idx].id >= 0) {
+        const char *desc = Shop_Items[desc_idx].desc ? Shop_Items[desc_idx].desc : "";
+        const int price = Shop_Items[desc_idx].price ? Shop_Items[desc_idx].price : 0;
+        DrawTextEx(SHOP_FONT, desc,
+            (Vector2){ sx + DESC_X_OFFSET + 8, sy + DESC_Y_OFFSET + 5 }, 30, 1, WHITE);
+        DrawTextEx(SHOP_FONT,"$",
+            (Vector2){ sx + DESC_X_OFFSET + 700, sy + DESC_Y_OFFSET + 5 }, 30, 1, WHITE);
+        DrawTextEx(SHOP_FONT,TextFormat("%d",price),
+            (Vector2){ sx + DESC_X_OFFSET + 715, sy + DESC_Y_OFFSET + 5 }, 30, 1, WHITE);
+    }
     switch(M){
-    case SLOT_01:break;
-    case SLOT_02:break;
-    case SLOT_03:break;
-    case BUTTON_01:break;
-    case BUTTON_02:break;
+    case SLOT_01:{
+        DrawRectangleRec(slot_Area[0],FLASH);
+        break;
+    }
+    case SLOT_01_P:{
+        break;
+    }
+    case SLOT_02:{
+        DrawRectangleRec(slot_Area[1],FLASH);
+        break;
+    }
+    case SLOT_02_P:{
+        break;
+    }
+    case SLOT_03:{
+        DrawRectangleRec(slot_Area[2],FLASH);
+        break;
+    }
+    case SLOT_03_P:{
+        break;
+    }
+    case BUTTON_01:{
+        DrawRectangleRounded(Update_Button,0.5,10,FLASH);
+        break;
+    }
+    case BUTTON_01_P:{
+        break;
+    }
+    case BUTTON_02:{
+        DrawRectangleRounded(Buy_Button,0.5,10,FLASH);
+        break;
+    }
+    case BUTTON_02_P:{
+        break;
+    }
     default:break;
     }
     return 0;
@@ -261,7 +357,7 @@ Joker *Shop_Select(void)
 
 void Shop_Update()
 {
-    
+    Shop_Select();
 
 
 }
@@ -272,32 +368,23 @@ int Shop_Buy(int id)
     return id;
 }
 
-
-
-#define SHOP_STANDALONE
-
 #ifdef SHOP_STANDALONE
 int main(void)
 {
     srand((unsigned)time(NULL));
     InitWindow(1280,720,"test");
-    char path[128];
-    for(int i = 0; i < JOKERS_COUNT; i++){
-        snprintf(path,sizeof(path),"%s%02d_%s.png","./resource/joker/",i+1,JOKER_FILE_NAMES[i]);
-        JOKERS[i] = LoadTexture(path);
-    }
     Shop_Init();
     Shop_Select();
     while(!WindowShouldClose()){
-        
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && Mouse_Movements() == BUTTON_01_P) {
+            Shop_Update();
+        }
         BeginDrawing();
         ClearBackground(WHITE);
         Shop_Draw();
         EndDrawing();
     }
-    for(int i = 0; i < JOKERS_COUNT; i++){
-        UnloadTexture(JOKERS[i]);
-    }
+    Shop_UnloadResources();
     CloseWindow();
     return 0;
 }
