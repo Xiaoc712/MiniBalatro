@@ -5,7 +5,7 @@
 #include "game.h"
 #include <stdlib.h>
 #include "eval.h"
-#define MAX_JOKER_SLOT 5//小丑牌最多同时拥有5张
+
 
 // ---------- 扑克牌数据 ----------
 Card poker[52];
@@ -19,21 +19,8 @@ int hand[HAND_SIZE];
 int hand_cnt = 0;
 int card_selected[CHOSEN_MAX] = {};
 int selected_cnt = 0;
-// 稀有度（对应 COMMON 等）
-typedef enum { COMMON, UNCOMMON, RARE } Rarity;
 typedef struct Joker Joker;
-// 小丑牌效果函数指针（与下方各效果函数的参数一致）
-typedef void (*JokerEffect)(int *card_selected,int selected_cnt,int *chips,int *multiplier,PokerHandType hand_type,Joker *joker_slots);
-typedef struct Joker
-{
-    int id;//牌的序号
-    const char *name;//牌名
-    const char *desc;//介绍
-    JokerEffect effect;//牌效
-    int price;//商店价格
-    Rarity rarity;//稀有度
 
-}Joker;
 
 //小丑牌卡槽，从左到右依次触发效果
 Joker joker_slots[MAX_JOKER_SLOT]=
@@ -243,16 +230,16 @@ void MisprintJoker(int *card_selected,int selected_cnt,int *chips,int *multiplie
     *multiplier+=r%24;
 }
 //小丑牌库
-const Joker joker_database[]={{1,"小丑","使倍率+4",NormalJoker,4,COMMON},
-    {2,"色欲小丑","每打出一张红桃牌使倍率+4",LustyJoker,4,COMMON},{3,"贪婪小丑","每打出一张方片牌使倍率+4",GreedyJoker,4,COMMON},
-    {4,"暴怒小丑","每打出一张黑桃牌使倍率+4",WrathfulJoker,4,COMMON},{5,"暴食小丑","每打出一张梅花牌使倍率+4",GluttonousJoker,4,COMMON},
-    {6,"开心小丑","打出的牌包含对子时+8倍率",JollyJoker,3,COMMON},{7,"古怪小丑","打出的牌包含三条时+12倍率",ZanyJoker,4,COMMON},
-    {8,"疯狂小丑","打出的牌包含四条时+20倍率",MadJoker,4,COMMON},{9,"狂野小丑","打出的牌包含顺子时+12倍率",CrazyJoker,4,COMMON},
-    {10,"滑稽小丑","打出的牌包含同花时+10倍率",DrollJoker,4,COMMON},{11,"奸诈小丑","打出的牌包含对子时+50筹码",SlyJoker,3,COMMON},
-    {12,"狡猾小丑","打出的牌包含三条时+100筹码",WilyJoker,4,COMMON},{13,"聪敏小丑","打出的牌包含四条时+150筹码",CleverJoker,4,COMMON},
-    {14,"阴险小丑","打出的牌包含顺子时+100筹码",DeviousJoker,4,COMMON},{15,"精明小丑","打出的牌包含同花时加80筹码",CraftyJoker,4,COMMON},
-    {16,"半张小丑"," 如果打出的牌小于等于三张+20倍率",HalfJoker,5,COMMON},
-    {17,"模具小丑","若还有n个空槽位(自身算一个空槽位),倍率×n",JokerStencil,8,UNCOMMON},
-    {18,"旗帜","出牌计分阶段,每剩余一次弃牌机会+40筹码",BannerJoker,5,COMMON},
-    {19,"神秘之峰","剩余0次弃牌次数时,倍率+15",MysticSummit,5,COMMON},{20,"积分卡","每出六次牌(可跨回合),让第六次的倍率×4",LoyaltyCard,5,UNCOMMON},
-    {21,"印错小丑","倍率随机+n,n为0-23",MisprintJoker,4,COMMON}};
+const Joker joker_database[]={{0,"小丑","使倍率+4",NormalJoker,4,COMMON},
+    {1,"色欲小丑","每打出一张红桃牌使倍率+4",LustyJoker,4,COMMON},{2,"贪婪小丑","每打出一张方片牌使倍率+4",GreedyJoker,4,COMMON},
+    {3,"暴怒小丑","每打出一张黑桃牌使倍率+4",WrathfulJoker,4,COMMON},{4,"暴食小丑","每打出一张梅花牌使倍率+4",GluttonousJoker,4,COMMON},
+    {5,"开心小丑","打出的牌包含对子时+8倍率",JollyJoker,3,COMMON},{6,"古怪小丑","打出的牌包含三条时+12倍率",ZanyJoker,4,COMMON},
+    {7,"疯狂小丑","打出的牌包含四条时+20倍率",MadJoker,4,COMMON},{8,"狂野小丑","打出的牌包含顺子时+12倍率",CrazyJoker,4,COMMON},
+    {9,"滑稽小丑","打出的牌包含同花时+10倍率",DrollJoker,4,COMMON},{10,"奸诈小丑","打出的牌包含对子时+50筹码",SlyJoker,3,COMMON},
+    {11,"狡猾小丑","打出的牌包含三条时+100筹码",WilyJoker,4,COMMON},{12,"聪敏小丑","打出的牌包含四条时+150筹码",CleverJoker,4,COMMON},
+    {13,"阴险小丑","打出的牌包含顺子时+100筹码",DeviousJoker,4,COMMON},{14,"精明小丑","打出的牌包含同花时加80筹码",CraftyJoker,4,COMMON},
+    {15,"半张小丑"," 如果打出的牌小于等于三张+20倍率",HalfJoker,5,COMMON},
+    {16,"模具小丑","若还有n个空槽位(自身算一个空槽位),倍率×n",JokerStencil,8,UNCOMMON},
+    {17,"旗帜","出牌计分阶段,每剩余一次弃牌机会+40筹码",BannerJoker,5,COMMON},
+    {18,"神秘之峰","剩余0次弃牌次数时,倍率+15",MysticSummit,5,COMMON},{19,"积分卡","每出六次牌(可跨回合),让第六次的倍率×4",LoyaltyCard,5,UNCOMMON},
+    {20,"印错小丑","倍率随机+n,n为0-23",MisprintJoker,4,COMMON}};

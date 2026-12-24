@@ -1,5 +1,6 @@
 #include "eval.h"
 #include "game.h"
+#include "cards.h"
 
 static const int base_chip_table[High_card + 1] = {//各牌型基础筹码
     100, 100, 60, 40, 35, 30, 30, 20, 10, 5
@@ -202,7 +203,8 @@ int eval_hand(const int cards[], int cnt)//算分函数
         else
             total_chip += rank + 2;
     }
-
+    //执行小丑牌效果
+    joker_excute(joker_slots,&total_chip,&base_mul);
     chip = total_chip;
     mul = base_mul;
 
