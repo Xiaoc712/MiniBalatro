@@ -3,6 +3,8 @@
 
 #include"cards.h"
 
+typedef enum {SLOT_01, SLOT_02, SLOT_03, BUTTON_01, BUTTON_02, OUT} POS;
+
 void Shop_Init();         //初始化商店参数,绘制商店前调用一次
 int Shop_Buy(int id);     //购买物品
 int Shop_Sell();          //出售物品
@@ -13,6 +15,8 @@ double rand01();          //随机比例[0,1)
 static int WeightedPick(const int weights[], const int blocked[], int n); //抽取随机数
 
 int Shop_Draw();    //绘制商店
+POS Mouse_Movements(void);//鼠标动作检测
+ 
 
 
 #endif

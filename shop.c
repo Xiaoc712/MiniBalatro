@@ -16,24 +16,38 @@
 #define JOKER_MAX 5
 #define JOKERS_COUNT 21
 
-#define SHELF_X 300    //货架初始位置：放在左侧计分板右边
+#define SHELF_X 290    //货架初始位置：紧贴左侧计分板右边
 #define SHELF_Y -500   //从屏幕上方落入
 
-#define SHELF_X_E 300  //货架最终位置：左右/上下留白对称
-#define SHELF_Y_E 200  //小丑牌窗格底部是 24+152=176，留 24px 间距
+#define SHELF_X_E 290  //货架最终位置：左侧距计分板约 9px
+#define SHELF_Y_E 260  //货架下移，上方留出 260px 放已买的小丑牌
 
-#define SHELF_HEIGHT 500  //货架尺寸：底部到 700，留 20px
-#define SHELF_WIDTH 960   //右边到 1260，留 20px
+#define SHELF_HEIGHT 450  //货架尺寸：底部到 710，距窗口底 10px
+#define SHELF_WIDTH 980   //右边到 1270，距窗口右 10px
+#define SHELF_IN_HEIGHT 354 //内部浅色区域高度：顶部 20 + 浅色区 + 底部按钮区 76 = 450
 
 #define EDGE_01 3           //货架边缘宽度
 #define EDGE_02 20
 
+#define SLOT_COUNT 3
+#define SLOT_WIDTH 200     //小丑牌显示尺寸 176×239，槽位四周多留边
+#define SLOT_HEIGHT 272
+#define SLOT_GAP 40
+#define SLOT_X_OFFSET 150  //三个槽位在 980 宽货架内水平居中
+#define SLOT_Y_OFFSET 28
+
+#define JOKER_TEX_W 176
+#define JOKER_TEX_H 239
+#define JOKER_TEX_X_OFF ((SLOT_WIDTH - JOKER_TEX_W) / 2)
+#define JOKER_TEX_Y_OFF ((SLOT_HEIGHT - JOKER_TEX_H) / 2)
+
 #define DESC_X_OFFSET (EDGE_02 + 16)             //简介条距货架左边
-#define DESC_Y_OFFSET (EDGE_02 + 220)            //简介条位于浅色区域靠下位置
+#define DESC_Y_OFFSET (SLOT_Y_OFFSET + SLOT_HEIGHT + 8) //简介条位于槽位下方
 #define DESC_WIDTH (SHELF_WIDTH - 2 * EDGE_02 - 2 * 16) //简介条宽度
-#define DESC_HEIGHT 64                            //简介条高度
+#define DESC_HEIGHT 44                            //简介条高度
 
-
+#define BUTTON_WIDTH 160
+#define BUTTON_HEIGHT 45
 
 int Jokers[JOKERS_COUNT] = {0};                                              //存储相应位置的小丑牌是(1)否(0)被买走
 int weight[JOKERS_COUNT] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};      //权重数组，与权之和的比值为抽出的概率
@@ -50,6 +64,16 @@ Joker EMPTY =
     -1,
     0
 };
+Texture2D JOKERS[21];
+
+static const char *JOKER_FILE_NAMES[JOKERS_COUNT] = {
+    "NormalJoker", "LustyJoker", "GreedyJoker", "WrathfulJoker",
+    "GluttonousJoker", "JollyJoker", "ZanyJoker", "MadJoker",
+    "CrazyJoker", "DrollJoker", "SlyJoker", "WilyJoker",
+    "CleverJoker", "DeviousJoker", "CraftyJoker", "HalfJoker",
+    "JokerStencil", "BannerJoker", "MysticSummit", "LoyaltyCard",
+    "MisprintJoker"
+};
 
 double g = 9.8 * PIXELS_PER_METER;             //重力加速度
 double Btime;                                  //进入商店时的时间
@@ -60,11 +84,23 @@ Vector2 SHELF_INIT = { SHELF_X , SHELF_Y };    //货架初始位置
 Vector2 shelf;                                 //货架实时位置
 Vector2 P_Update;                              //刷新按钮
 Vector2 P_Sell;                                //出售按钮
-Vector2 shelf_no;                              //窗格位置                      
+Vector2 shelf_no;                              //窗格位置    
+
 Color SHELF_COL = { 22 , 20 , 48 , 245 };     //上层颜色：深靛紫
 Color EDGE_COL = { 74 , 56 , 160 , 255 };     //底色/外框：紫罗兰
 Color SHELF_IN_COL = { 44 , 54 , 108 , 255 }; //窗格颜色：蓝紫
 Color DESC_COL = { 62 , 76 , 148 , 240 };      //简介背景：比窗格稍亮的蓝紫
+
+Color RARITY[3] = { { 0 , 177 , 255 , 255 } , { 98 , 255 , 190 , 255 } , { 129 , 0 , 255 , 255 } };
+
+Color BUTTON_U   = { 242, 193, 78, 255 };
+Color BUTTON_B = { 72, 189, 170, 255 };
+
+Color BUTTON_TEXT = { 26, 22, 48, 255 };
+
+Rectangle slot_Area[SLOT_COUNT];
+Rectangle Update_Button;
+Rectangle Buy_Button;
 
 
 void Shop_Init()                               //初始化商店，每次进入商店前调用一次
@@ -82,10 +118,20 @@ void Shop_Init()                               //初始化商店，每次进入�
         }
     }
 }
-
+POS Mouse_Movements()
+{
+    Vector2 Mouse = GetMousePosition();
+    if(CheckCollisionPointRec(Mouse,slot_Area[0])) return SLOT_01;
+    else if(CheckCollisionPointRec(Mouse,slot_Area[1])) return SLOT_02;
+    else if(CheckCollisionPointRec(Mouse,slot_Area[2])) return SLOT_03;
+    else if(CheckCollisionPointRec(Mouse,Update_Button)) return BUTTON_01;
+    else if(CheckCollisionPointRec(Mouse,Buy_Button)) return BUTTON_02;
+    else return OUT;
+}
 
 int Shop_Draw(void)                                 //绘制商店
 {
+    POS M;
     time_no = GetTime() - Btime;
     shelf.x = SHELF_X;
     shelf.y = SHELF_Y + (g * time_no * time_no)/2;
@@ -93,11 +139,53 @@ int Shop_Draw(void)                                 //绘制商店
     float sy = shelf.y < SHELF_Y_E ? shelf.y : SHELF_Y_E;
     DrawRectangle(sx , sy , SHELF_WIDTH , SHELF_HEIGHT , EDGE_COL);
     DrawRectangle(sx + EDGE_01 , sy + EDGE_01 , SHELF_WIDTH - 2 * EDGE_01 , SHELF_HEIGHT - 2 * EDGE_01 , SHELF_COL);
-    DrawRectangle(sx + EDGE_02 , sy + EDGE_02 , SHELF_WIDTH - 2 * EDGE_02 , SHELF_HEIGHT - 10 * EDGE_02 , SHELF_IN_COL);
+    DrawRectangle(sx + EDGE_02 , sy + EDGE_02 , SHELF_WIDTH - 2 * EDGE_02 , SHELF_IN_HEIGHT , SHELF_IN_COL);
     DrawRectangle(sx + DESC_X_OFFSET , sy + DESC_Y_OFFSET , DESC_WIDTH , DESC_HEIGHT , DESC_COL);
-    return 0;
+    for (int i = 0; i < SLOT_COUNT; i++) {
+        Rectangle slot = {
+            sx + SLOT_X_OFFSET + i * (SLOT_WIDTH + SLOT_GAP),
+            sy + SLOT_Y_OFFSET,
+            SLOT_WIDTH,
+            SLOT_HEIGHT
+        };
+        DrawRectangleRec(slot, RARITY[Shop_Items[i].rarity]);
+        if (Shop_Items[i].id >= 0 && Shop_Items[i].id < JOKERS_COUNT) {
+            Texture2D tex = JOKERS[Shop_Items[i].id];
+            DrawTexturePro(tex,
+                (Rectangle){ 0, 0, (float)tex.width, (float)tex.height },
+                (Rectangle){ slot.x + JOKER_TEX_X_OFF, slot.y + JOKER_TEX_Y_OFF,
+                            JOKER_TEX_W, JOKER_TEX_H },
+                (Vector2){ 0, 0 }, 0, WHITE);
+        }
+        slot_Area[i] = (Rectangle){ slot.x + JOKER_TEX_X_OFF, slot.y + JOKER_TEX_Y_OFF,
+                                    JOKER_TEX_W, JOKER_TEX_H };
+    }
+    Buy_Button = (Rectangle){sx + SHELF_WIDTH/2 - EDGE_02 - BUTTON_WIDTH,
+                             sy + EDGE_02 + SHELF_IN_HEIGHT + 15,
+                             BUTTON_WIDTH, BUTTON_HEIGHT};
+    Update_Button = (Rectangle){sx + SHELF_WIDTH/2 + EDGE_02,
+                             sy + EDGE_02 + SHELF_IN_HEIGHT + 15,
+                             BUTTON_WIDTH, BUTTON_HEIGHT};
 
+    DrawRectangleRounded(Buy_Button,0.5,10,BUTTON_B);        
+    DrawRectangleRounded(Update_Button,0.5,10,BUTTON_U);
+
+    DrawText("UPDATE",Update_Button.x + 8,Update_Button.y + 5,35,BUTTON_TEXT);
+    DrawText("BUY",Buy_Button.x + 45,Buy_Button.y + 5,35,BUTTON_TEXT);
+
+    M = Mouse_Movements();
+    switch(M){
+    case SLOT_01:break;
+    case SLOT_02:break;
+    case SLOT_03:break;
+    case BUTTON_01:break;
+    case BUTTON_02:break;
+    default:break;
+    }
+    return 0;
 }
+
+
 
 double rand01(void){
     return (double)rand()/((double)RAND_MAX + 1);
@@ -184,10 +272,7 @@ int Shop_Buy(int id)
     return id;
 }
 
-int Shop_Sell()
-{
-    return 0;
-}
+
 
 #define SHOP_STANDALONE
 
@@ -196,13 +281,22 @@ int main(void)
 {
     srand((unsigned)time(NULL));
     InitWindow(1280,720,"test");
+    char path[128];
+    for(int i = 0; i < JOKERS_COUNT; i++){
+        snprintf(path,sizeof(path),"%s%02d_%s.png","./resource/joker/",i+1,JOKER_FILE_NAMES[i]);
+        JOKERS[i] = LoadTexture(path);
+    }
     Shop_Init();
+    Shop_Select();
     while(!WindowShouldClose()){
-
+        
         BeginDrawing();
         ClearBackground(WHITE);
         Shop_Draw();
         EndDrawing();
+    }
+    for(int i = 0; i < JOKERS_COUNT; i++){
+        UnloadTexture(JOKERS[i]);
     }
     CloseWindow();
     return 0;
