@@ -104,7 +104,7 @@ Color BUTTON_B = { 72, 189, 170, 255 };
 
 Color BUTTON_TEXT = { 26, 22, 48, 255 };
 
-Color FLASH = { 255, 255, 255, 70 };    //闪光
+Color FLASH = { 255, 255, 255, 90 };    //闪光
 
 Rectangle slot_Area[SLOT_COUNT];
 Rectangle Update_Button;
@@ -158,6 +158,7 @@ void Shop_Init()                               //初始化商店，每次进入�
         Shop_Items[i]= EMPTY;
     }
     Btime = GetTime();
+    Update_Money = SHOP_UPDATE_BASED_PRICE;
     for(int i = 0; i < SHOP_ITEM_COUNT; i++){
         chosed[i] = -1;
     }
@@ -229,19 +230,23 @@ int Shop_Draw(void)                                 //绘制商店
     Buy_Button = (Rectangle){sx + SHELF_WIDTH/2 - EDGE_02 - BUTTON_WIDTH,
                              sy + EDGE_02 + SHELF_IN_HEIGHT + 15,
                              BUTTON_WIDTH, BUTTON_HEIGHT};
+    
     Update_Button = (Rectangle){sx + SHELF_WIDTH/2 + EDGE_02,
                              sy + EDGE_02 + SHELF_IN_HEIGHT + 15,
                              BUTTON_WIDTH, BUTTON_HEIGHT};
 
     DrawRectangleRounded(Buy_Button,0.5,10,BUTTON_B);        
     DrawRectangleRounded(Update_Button,0.5,10,BUTTON_U);
-
     DrawText("UPDATE",Update_Button.x + 8,Update_Button.y + 5,35,BUTTON_TEXT);
     DrawText("BUY",Buy_Button.x + 45,Buy_Button.y + 5,35,BUTTON_TEXT);
     DrawTextEx(SHOP_FONT, TextFormat("$%d", Update_Money),
-        (Vector2){ Update_Button.x + BUTTON_WIDTH + 16, Update_Button.y + 10 },
-        24, 1, BUTTON_U);
-
+        (Vector2){ Update_Button.x + BUTTON_WIDTH + 16, Update_Button.y - 5 },
+        45, 5, BUTTON_U);
+    int s=0;
+    for(int i = 0; i < SHOP_ITEM_COUNT; i++){
+        if(slots_chosen[i]) s = 1;
+    }
+    if(!s)DrawRectangleRounded(Buy_Button,0.5,10,FLASH);
     {
         int Bought_Jokers[JOKER_MAX];
         int bought_count = 0;
@@ -458,11 +463,11 @@ int Shop_Buy(int slot)
     int price = Shop_Items[slot].price;
     if(price < 0 || money < price){
         return -1;
-    }
+    }                                                          //检查购买异常
 
-    //money -= price;
-    Jokers[id] = 1;
-    slots_chosen[slot] = 0;
+    money -= price;
+    Jokers[id] = 1;                                            //标记已购买
+    slots_chosen[slot] = 0;                                    //清除槽位选择状态
     Joker_Num = 0;
     for(int i = 0; i < JOKERS_COUNT; i++){
         if(Jokers[i]){
