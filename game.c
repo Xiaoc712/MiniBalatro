@@ -76,7 +76,7 @@ int Game_NextRound(void)
             plays_times = PLAY_TIMES_MAX;
             discards_times = DISCARD_TIMES_MAX;
             score_gain = SCORE_GAIN_INIT;
-            target += SCORE_STEP;
+            target += SCORE_STEP+(round_no*50);
             score = SCORE_INIT;
             state = GS_SHOP;
             return round_no;
