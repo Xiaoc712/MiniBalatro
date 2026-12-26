@@ -284,7 +284,9 @@ int Shop_Draw(Vector2 mouse_world_vector)                                 //绘�
             SLOT_WIDTH,
             SLOT_HEIGHT
         };                                                      //定位槽位矩形
-        DrawRectangleRec(slot, RARITY[Shop_Items[i].rarity]);   //稀有度底色
+        if (Shop_Items[i].id >= 0) {
+            DrawRectangleRec(slot, RARITY[Shop_Items[i].rarity]);   //稀有度底色
+        }
         if (Shop_Items[i].id >= 0 && Shop_Items[i].id < JOKERS_COUNT && JOKERS[Shop_Items[i].id].id != 0) {
             Texture2D tex = JOKERS[Shop_Items[i].id];
             DrawTexturePro(tex,
@@ -471,32 +473,8 @@ int Shop_Buy(int slot)
     Jokers[id] = 1;//本局已购买，刷新时排除
     money -= Shop_Items[slot].price;
     slots_chosen[slot] = 0;
-
-    int blocked[JOKERS_COUNT] = {0};                           //排除不可选中小丑牌
-    //已买的不可选
-    for (int i = 0; i < JOKERS_COUNT; i++) {
-        if (Jokers[i]) {
-            blocked[i] = 1;
-        }
-    }
-    //没选中的已经展示出来的和上一轮已经出现的小丑牌不可选
-    for(int i = 0; i < SHOP_ITEM_COUNT; i++){
-        if(i != slot && Shop_Items[i].id >= 0 && Shop_Items[i].id < JOKERS_COUNT){
-            blocked[Shop_Items[i].id] = 1;
-        }
-        if(chosed[i] >= 0 && chosed[i] < JOKERS_COUNT){
-            blocked[chosed[i]] = 1;
-        }
-    }
-    //抽小丑牌
-    int Id = WeightedPick(weight, blocked, JOKERS_COUNT);
-    if(Id < 0){
-        Shop_Items[slot] = EMPTY;
-        chosed[slot] = -1;
-    }else{
-        Shop_Items[slot] = joker_database[Id];
-        chosed[slot] = Shop_Items[slot].id;
-    }
+    Shop_Items[slot] = EMPTY;
+    chosed[slot] = -1;
 
     return 0;
 }
