@@ -61,7 +61,7 @@ static Sound card_play_sound;
 static Font font_cn;
 static Font font_small;
 static Font font_big;
-static Font font_panel;//计分板数字
+static Font font_panel;//计分板数字和加分飘字
 
 // ---------- 手牌显示与选择 ----------
 static int hand_show_cnt = 0;//显示手牌数量
@@ -151,7 +151,7 @@ static void ui_load_resource(void)//资源加载
     UnloadCodepoints(font_cps);
     //计分板只加载数字和符号，放大时保留像素边缘
     int panel_cnt = 0;
-    int *panel_cps = LoadCodepoints("0123456789$ X-", &panel_cnt);
+    int *panel_cps = LoadCodepoints("0123456789$ X-+", &panel_cnt);
     font_panel = LoadFontEx(FONT_PATH, 144, panel_cps, panel_cnt);
     UnloadCodepoints(panel_cps);
     SetTextureFilter(font_panel.texture, TEXTURE_FILTER_POINT);
@@ -801,7 +801,12 @@ static void ui_draw_play(void)//出牌绘制
         }
     }
     if(selected_cnt > 0 && card_play_elapsed >= ui_score_show_start()){
-        ui_draw_text_center(font_big, TextFormat("+%d", score_gain), (Vector2){BTN_CENTER_X, 175}, 60, 0, WHITE);//画加分飘字
+        //加分飘字使用点采样，位置对齐到整数像素
+        const char *text = TextFormat("+%d", score_gain);
+        float width = MeasureTextEx(font_panel, text, 60, 0).x;
+        float x = roundf(BTN_CENTER_X - width / 2);
+        DrawTextEx(font_panel, text, (Vector2){x, 177}, 60, 0, Fade(BLACK, 0.55f));
+        DrawTextEx(font_panel, text, (Vector2){x, 175}, 60, 0, WHITE);
     }
 }
 
