@@ -52,7 +52,7 @@
 #define FLASH_TIME 0.15f    //闪光时间
 
 int Jokers[JOKERS_COUNT] = {0};//本局买过的小丑牌，卖出后仍然保留记录
-int weight[JOKERS_COUNT] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};      //权重数组，与权之和的比值为抽出的概率
+int weight[JOKERS_COUNT] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,1,1,0.5,1};      //权重数组，与权之和的比值为抽出的概率
 int chosed[SHOP_ITEM_COUNT];                                                 //刷新前一轮已展出的小丑牌不能出现在刷新后
 int slots_chosen[SHOP_ITEM_COUNT] = {0};                                     //槽位是（1）否（0）被选中
                                           
