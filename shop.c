@@ -174,20 +174,25 @@ static bool Shop_CanBuy(int slot)//购买按钮和实际扣款共用判断
         && item.price >= 0 && money >= item.price && Shop_FreeSlot() >= 0;
 }
 
-void Shop_DrawOwned(void)//只绘制当前持有的小丑牌
+Rectangle Shop_OwnedRec(int slot)//小丑牌绘制和点击使用同一个矩形
 {
-    if(!shop_resources_loaded)return;
     float step = JOKER_SLOT_REC.width / MAX_JOKER_SLOT;
     float height = JOKER_SLOT_REC.height - 12;
     float width = height * JOKER_TEX_W / JOKER_TEX_H;
+    float x = JOKER_SLOT_REC.x + slot * step + (step - width) / 2;
+    return (Rectangle){x, JOKER_SLOT_REC.y + 6, width, height};
+}
+
+void Shop_DrawOwned(void)//只绘制当前持有的小丑牌
+{
+    if(!shop_resources_loaded)return;
     for(int i = 0; i < MAX_JOKER_SLOT; i++){
         int id = joker_slots[i].id;
         if(id < 0 || id >= JOKERS_COUNT || !JOKERS[id].id)continue;
-        float x = JOKER_SLOT_REC.x + i * step + (step - width) / 2;
         DrawTexturePro(
             JOKERS[id],
             (Rectangle){0, 0, JOKERS[id].width, JOKERS[id].height},
-            (Rectangle){x, JOKER_SLOT_REC.y + 6, width, height},
+            Shop_OwnedRec(i),
             (Vector2){0, 0}, 0, WHITE
         );
     }
@@ -444,6 +449,17 @@ void Shop_Update()
     for(int i = 0; i < SHOP_ITEM_COUNT; i++){    //解除选定
         slots_chosen[i] = 0;
     }
+}
+
+int Shop_Sell(int slot)//卖出后保留本局购买记录
+{
+    if(slot < 0 || slot >= MAX_JOKER_SLOT)return -1;
+    Joker item = joker_slots[slot];
+    if(item.id < 0 || item.id >= JOKERS_COUNT || item.price < 0)return -1;
+
+    money += item.price / 2;
+    Delete(joker_slots, slot);
+    return 0;
 }
 
 int Shop_Buy(int slot)
