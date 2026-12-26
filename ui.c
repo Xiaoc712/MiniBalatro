@@ -19,7 +19,8 @@ static const char *CN_TEXT =
     "0123456789/$:()+- "
     "，。：；！？、（）【】·…—"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-    "领取次数每次基础来变强吧";
+    "领取次数每次基础来变强吧"
+    "卖卡个为之于会位使倍六具加包半印古可含奸如婪峰帜张心怒怪打敏方旗时明暴有机果桃梅槽模欲段滑片狂狡猾率疯的码神秘积稽空第等筹算精红聪自色若计让诈贪跨身还野错阴阶险随食黑,×";
 
 static const char *const HAND_TYPE_NAME[] = {
     [Royal_Flush] = "皇家同花顺",
@@ -56,6 +57,9 @@ static Texture2D fail_tex;
 // ---------- 音效资源 ----------
 static Sound hand_fill_sound;
 static Sound card_play_sound;
+static Sound coin_sound;//金币到账音效
+static int joker_selected = -1;//当前查看的小丑牌槽位
+static const Rectangle BTN_SELL_REC = {838, 196, 132, 46};
 
 // ---------- 字体资源 ----------
 static Font font_cn;
@@ -162,10 +166,13 @@ static void ui_load_resource(void)//资源加载
     //---------- 音效加载 ----------
     hand_fill_sound = LoadSound("./resource/poker_card1/Bonus/cardSlide2.ogg");
     card_play_sound = LoadSound("./resource/poker_card1/Bonus/cardPlace1.ogg");
+    coin_sound = LoadSound("./resource/coin.ogg");
+    if(coin_sound.frameCount > 0)
+        SetSoundVolume(coin_sound, 0.55f);
     SetSoundVolume(hand_fill_sound, 0.40f);
     SetSoundVolume(card_play_sound, 0.40f);
     //音效加载检查
-    if(hand_fill_sound.frameCount == 0 || card_play_sound.frameCount == 0)
+    if(hand_fill_sound.frameCount == 0 || card_play_sound.frameCount == 0 || coin_sound.frameCount == 0)
         printf("音效加载失败\n");
 
     //---------- 胜利、失败纹理加载 ----------
@@ -384,6 +391,7 @@ static int ui_discards(void)//弃牌处理
 static void ui_start_new_game(void)//初始化函数
 {
     Game_NewRun();
+    joker_selected = -1;
     Shop_ResetRun();//新局清空购买记录和小丑牌槽
 
     //重新洗牌，牌堆指针回到顶部
@@ -531,9 +539,30 @@ static void ui_update_menu(Vector2 mouse_world_vector, float time_per_frame)//�
         btn_start_flash -= time_per_frame;
 }
 
+static bool ui_handle_joker_input(Vector2 mouse_world_vector)//查看和卖出已持有的小丑牌
+{
+    if(!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))return false;
+    if(joker_selected >= 0 && CheckCollisionPointRec(mouse_world_vector, BTN_SELL_REC)){
+        if(Shop_Sell(joker_selected) == 0 && state == GS_PLAYING && preview_cnt > 0)
+            ui_update_preview();//更新当前选牌的筹码和倍率
+        joker_selected = -1;
+        return true;
+    }
+    for(int i = 0; i < MAX_JOKER_SLOT; i++){
+        if(joker_slots[i].id < 0)continue;
+        if(CheckCollisionPointRec(mouse_world_vector, Shop_OwnedRec(i))){
+            joker_selected = joker_selected == i ? -1 : i;
+            return true;
+        }
+    }
+    joker_selected = -1;//点击其他位置收起介绍
+    return false;
+}
+
 static void ui_update_playing(Vector2 mouse_world_vector, float time_per_frame)//游戏中每帧更新、判断
 {
-    ui_handle_play_input(mouse_world_vector);
+    if(selected_cnt > 0 || !ui_handle_joker_input(mouse_world_vector))
+        ui_handle_play_input(mouse_world_vector);
     ui_update_btn_flash(time_per_frame);
     ui_update_play_animation(time_per_frame);
 
@@ -576,6 +605,7 @@ static void ui_update_clear(Vector2 mouse_world_vector, float time_per_frame)//�
         deck_top = Deck;
         cards_left = 52;
     }
+    if(!claimed && ui_clear_progress() >= 1 && ui_handle_joker_input(mouse_world_vector))return;
     //领取奖励
     if(!claimed && ui_clear_progress() >= 1){//未被领取过
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
@@ -873,6 +903,24 @@ static void ui_draw_joker(void)//小丑牌绘制
 {
     DrawRectangleRounded(JOKER_SLOT_REC, 0.15, 10, JOKER_SLOT_COLOR);
     Shop_DrawOwned();
+    if(joker_selected < 0)return;
+
+    //小丑牌信息
+    Joker item = joker_slots[joker_selected];
+    DrawRectangleRoundedLinesEx(Shop_OwnedRec(joker_selected), 0.12f, 10, 3, PANEL_GOLD_COLOR);
+    DrawRectangleRounded((Rectangle){386, 182, 596, 74}, 0.22f, 12, PANEL_BLACK_COLOR);
+    DrawTextEx(font_cn, item.name, (Vector2){402, 185}, 30, 0, PANEL_GOLD_COLOR);
+    float size = 24;
+    float width = MeasureTextEx(font_cn, item.desc, size, 0).x;
+    if(width > 424)size *= 424 / width;
+    DrawTextEx(font_cn, item.desc, (Vector2){402, 232 - size / 2}, size, 0, WHITE);
+
+    //卖出按钮
+    Color color = PANEL_RED_COLOR;
+    if(CheckCollisionPointRec(ui_screen_to_world(GetMousePosition()), BTN_SELL_REC))
+        color = ColorBrightness(color, 0.2f);
+    DrawRectangleRounded(BTN_SELL_REC, 0.42f, 12, color);
+    ui_draw_text_center(font_cn, TextFormat("卖出 $%d", item.price / 2), (Vector2){904, 204}, 30, 0, WHITE);
 }
 
 static void ui_draw_win(void)//胜利界面绘制
@@ -1095,6 +1143,8 @@ void ui_update(void)//更新
     Vector2 mouse_world_vector = ui_screen_to_world(GetMousePosition());
 
     ui_update_transition(time_per_frame);
+    int last_money = money;
+    GameState last_state = state;
     //显示计分板时都可以点击校徽返回主菜单
     if(state == GS_PLAYING || state == GS_CLEAR || state == GS_SHOP){
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointCircle(mouse_world_vector, (Vector2){95, 658}, 46))
@@ -1120,11 +1170,16 @@ void ui_update(void)//更新
             break;
         case GS_SHOP:
             Shop_UpdateEntrance();
+            if(Shop_Ready() && ui_handle_joker_input(mouse_world_vector))break;
             //进商店时已经调用过Game_NextRound，离开时直接发牌
             if(Shop_Ready() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(mouse_world_vector, BTN_NEXT_REC))
                 state = GS_PLAYING;
             break;
     }
+    if(state != last_state)joker_selected = -1;
+    //奖励和卖出小丑牌共用到账音效，开局初始化不播放
+    if(state == last_state && money > last_money && coin_sound.frameCount > 0)
+        PlaySound(coin_sound);
 }
 
 void ui_draw(void)//封装绘图
@@ -1217,4 +1272,5 @@ void ui_unload(void)//封装释放显存
     //---------- 音效释放 ----------
     UnloadSound(hand_fill_sound);
     UnloadSound(card_play_sound);
+    if(coin_sound.frameCount > 0)UnloadSound(coin_sound);
 }
