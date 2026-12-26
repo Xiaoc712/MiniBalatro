@@ -1,14 +1,14 @@
 {
-	"code-runner.runInTerminal": true,
-	"code-runner.saveFileBeforeRun": true,
-	"code-runner.saveAllFilesBeforeRun": true,
-	"code-runner.ignoreSelection": true,
-	"code-runner.preserveFocus": false,
-	"code-runner.fileDirectoryAsCwd": true,
-	"code-runner.clearPreviousOutput": true,
-	"code-runner.executorMap": {
-		"c": "Set-Location -LiteralPath \"$workspaceRoot\"; if ($?) { $src = @(\"main.c\",\"ui.c\",\"begining.c\",\"cards.c\",\"game.c\",\"eval.c\",\"shop.c\"); $outFile = \".\\mini-balatro.exe\"; if (\"$fileNameWithoutExt\" -eq \"begining\") { $src = @(\"-DBG_STANDALONE\",\"begining.c\"); $outFile = \".\\begining.exe\" }; $compiler = \"C:/msys64/ucrt64/bin/gcc.exe\"; $paths = @(); if (Test-Path -LiteralPath \"D:/C/C_tools/raylib_6.2/lib/libraylib.a\") { $compiler = \"D:/mingw64/bin/gcc.exe\"; $paths = @(\"-ID:/C/C_tools/raylib_6.2/include\",\"-LD:/C/C_tools/raylib_6.2/lib\") }; & $compiler -std=c11 -Wall -Wextra -g -O0 @paths @src -o $outFile -lraylib -lopengl32 -lgdi32 -lwinmm; if ($?) { & $outFile } }",
-		"cpp": "Set-Location -LiteralPath $dir; & \"C:/msys64/ucrt64/bin/g++.exe\" -Wall -Wextra -std=c++17 \"$fileName\" -o \"$fileNameWithoutExt.exe\" -lraylib -lopengl32 -lgdi32 -lwinmm; if ($?) { & \".\\$fileNameWithoutExt.exe\" }"
-	},
-	"C_Cpp.errorSquiggles": "enabled"
+    "code-runner.runInTerminal":  true,
+    "code-runner.saveFileBeforeRun":  true,
+    "code-runner.saveAllFilesBeforeRun":  true,
+    "code-runner.ignoreSelection":  true,
+    "code-runner.preserveFocus":  false,
+    "code-runner.fileDirectoryAsCwd":  true,
+    "code-runner.clearPreviousOutput":  true,
+    "code-runner.executorMap":  {
+                                    "c":  "Set-Location -LiteralPath $dir; if ($?) { if ((Test-Path -LiteralPath \"main.c\") -and (Test-Path -LiteralPath \"game.c\") -and (Test-Path -LiteralPath \"shop.c\")) { $src = @(\"main.c\",\"ui.c\",\"begining.c\",\"cards.c\",\"game.c\",\"eval.c\",\"shop.c\"); $out = \"mini-balatro.exe\" } else { $src = @(\"$fileName\"); $out = \"run.exe\" }; \u0026 \"C:/msys64/ucrt64/bin/gcc.exe\" -Wall -Wextra -std=c11 @src -o $out -lraylib -lopengl32 -lgdi32 -lwinmm; if ($?) { \u0026 \".\\$out\" } }",
+                                    "cpp":  "Set-Location -LiteralPath $dir; \u0026 \"C:/msys64/ucrt64/bin/g++.exe\" -Wall -Wextra -std=c++17 \"$fileName\" -o \"$fileNameWithoutExt.exe\" -lraylib -lopengl32 -lgdi32 -lwinmm; if ($?) { \u0026 \".\\$fileNameWithoutExt.exe\" }"
+                                },
+    "C_Cpp.errorSquiggles":  "enabled"
 }
