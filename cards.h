@@ -48,6 +48,7 @@ extern const Joker joker_database[];
 
 void joker_excute(Joker *joker_slots, int *chips, int *multiplier);
 void joker_slot_init(void);
+void Delete(Joker *joker_slots, int index);//移除小丑牌并左移补位
 //---------- 游戏流程 ----------
 #define FINAL_ROUND 10
 #define SCORE_STEP 150
