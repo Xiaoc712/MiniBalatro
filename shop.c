@@ -13,7 +13,6 @@
 
 #define SHOP_ITEM_COUNT 3                              //商店货物数量
 #define SHOP_UPDATE_BASED_PRICE 2                      //初始刷新价格
-#define JOKER_MAX 5                                    //最多拥有的小丑牌数量
 #define JOKERS_COUNT 21                                //小丑牌数量
 
 #define SHELF_X 290    //货架初始位置：紧贴左侧计分板右边
@@ -52,12 +51,11 @@
 
 #define FLASH_TIME 0.15f    //闪光时间
 
-int Jokers[JOKERS_COUNT] = {0};                                              //存储相应位置的小丑牌是(1)否(0)被买走
+int Jokers[JOKERS_COUNT] = {0};//本局买过的小丑牌，卖出后仍然保留记录
 int weight[JOKERS_COUNT] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};      //权重数组，与权之和的比值为抽出的概率
 int chosed[SHOP_ITEM_COUNT];                                                 //刷新前一轮已展出的小丑牌不能出现在刷新后
 int slots_chosen[SHOP_ITEM_COUNT] = {0};                                     //槽位是（1）否（0）被选中
                                           
-int Joker_Num = 0;                                                           //买了的小丑数量
 
 Joker Shop_Items[SHOP_ITEM_COUNT];          //商品数组
 Joker EMPTY =
@@ -82,7 +80,8 @@ static const char *JOKER_FILE_NAMES[JOKERS_COUNT] = {                     //纹�
 
 double g = 9.8 * PIXELS_PER_METER;             //重力加速度
 double Btime;                                  //进入商店时的时间
-double time_no;                                //实时时间
+static float shop_time = 0;//商店入场时间
+static const float shop_duration = 0.36f;
 float flash_time = 0.0;                        //实时闪光时间
 int Update_Money = 2;                          //刷新金额
 
@@ -94,7 +93,6 @@ Vector2 P_Sell;                                //出售按钮
 Vector2 shelf_no;                              //窗格位置    
 
 Color SHELF_COL = { 22 , 20 , 48 , 245 };      //上层颜色：深靛紫
-Color EDGE_COL = { 74 , 56 , 160 , 255 };      //底色/外框：紫罗兰
 Color SHELF_IN_COL = { 44 , 54 , 108 , 255 };  //窗格颜色：蓝紫
 Color DESC_COL = { 62 , 76 , 148 , 240 };      //简介背景：比窗格稍亮的蓝紫
 
@@ -142,7 +140,7 @@ static void Shop_LoadResources(void)       //加载资源
     shop_resources_loaded = 1;
 }
 
-static void Shop_UnloadResources(void)   //释放资源
+void Shop_UnloadResources(void)   //释放资源
 {
     if (!shop_resources_loaded) return;
     for (int i = 0; i < JOKERS_COUNT; i++) {
@@ -153,35 +151,89 @@ static void Shop_UnloadResources(void)   //释放资源
 }
 
 
-void Shop_Init()                               //初始化商店，每次进入商店前调用一次
+void Shop_ResetRun(void)//只在开始新的一局时重置
 {
-    Shop_LoadResources();
-    for(int i = 0; i < SHOP_ITEM_COUNT; i++){
-        Shop_Items[i]= EMPTY;
+    for(int i = 0; i < JOKERS_COUNT; i++)
+        Jokers[i] = 0;
+    joker_slot_init();
+}
+
+static int Shop_FreeSlot(void)//查找当前空槽
+{
+    for(int i = 0; i < MAX_JOKER_SLOT; i++){
+        if(joker_slots[i].id == -1)return i;
     }
-    Btime = GetTime();
-    Update_Money = SHOP_UPDATE_BASED_PRICE;
-    for(int i = 0; i < SHOP_ITEM_COUNT; i++){
-        chosed[i] = -1;
-    }
-    if(round_no == 1){
-        for(int i = 0; i < JOKERS_COUNT; i++){
-            Jokers[i] = 0;
-        }
-    }
-    for(int i = 0; i < SHOP_ITEM_COUNT; i++){
-        slots_chosen[i] = 0;
-    }
-    Joker_Num = 0;
-    for(int i = 0; i < JOKERS_COUNT; i++){
-        if(Jokers[i] == 1){
-            Joker_Num++;
-        }
+    return -1;
+}
+
+static bool Shop_CanBuy(int slot)//购买按钮和实际扣款共用判断
+{
+    if(slot < 0 || slot >= SHOP_ITEM_COUNT)return false;
+    Joker item = Shop_Items[slot];
+    return item.id >= 0 && item.id < JOKERS_COUNT && !Jokers[item.id]
+        && item.price >= 0 && money >= item.price && Shop_FreeSlot() >= 0;
+}
+
+void Shop_DrawOwned(void)//只绘制当前持有的小丑牌
+{
+    if(!shop_resources_loaded)return;
+    float step = JOKER_SLOT_REC.width / MAX_JOKER_SLOT;
+    float height = JOKER_SLOT_REC.height - 12;
+    float width = height * JOKER_TEX_W / JOKER_TEX_H;
+    for(int i = 0; i < MAX_JOKER_SLOT; i++){
+        int id = joker_slots[i].id;
+        if(id < 0 || id >= JOKERS_COUNT || !JOKERS[id].id)continue;
+        float x = JOKER_SLOT_REC.x + i * step + (step - width) / 2;
+        DrawTexturePro(
+            JOKERS[id],
+            (Rectangle){0, 0, JOKERS[id].width, JOKERS[id].height},
+            (Rectangle){x, JOKER_SLOT_REC.y + 6, width, height},
+            (Vector2){0, 0}, 0, WHITE
+        );
     }
 }
-POS Mouse_Movements(void)               //检测鼠标位置
+
+bool Shop_Ready(void)//货架弹入完成
 {
-    Vector2 Mouse = GetMousePosition();
+    return shop_time >= shop_duration;
+}
+
+void Shop_UpdateEntrance(void)//每帧只更新一次，招牌和货架同步
+{
+    shop_time = (float)(GetTime() - Btime);
+}
+
+float Shop_Progress(void)//招牌和货架共用进度，末尾轻微回弹
+{
+    if(Shop_Ready())return 1;
+    float t = shop_time / shop_duration - 1;
+    return 1 + 1.6f * t*t*t + 0.6f * t*t;
+}
+
+float Shop_OffsetY(void)//货架和下一关按钮共用偏移量
+{
+    return (BG_HEIGHT - SHELF_Y_E) * (1 - Shop_Progress());
+}
+
+static POS flash_button = OUT;
+
+void Shop_Init(void)//每次进入商店时重置货架
+{
+    Shop_LoadResources();
+    Btime = GetTime();
+    shop_time = 0;
+    Update_Money = SHOP_UPDATE_BASED_PRICE;
+    flash_time = 0;
+    flash_button = OUT;
+    for(int i = 0; i < SHOP_ITEM_COUNT; i++){
+        Shop_Items[i] = EMPTY;
+        chosed[i] = -1;
+        slots_chosen[i] = 0;
+    }
+}
+
+POS Mouse_Movements(Vector2 Mouse)               //检测鼠标位置
+{
     for (int i = 0; i < SLOT_COUNT; i++) {
         if (CheckCollisionPointRec(Mouse, slot_Area[i])) {
             return (POS)(SLOT_01 + i);
@@ -198,19 +250,24 @@ POS Mouse_Movements(void)               //检测鼠标位置
 
 
 
-int Shop_Draw(void)                                 //绘制商店
+int Shop_Draw(Vector2 mouse_world_vector)                                 //绘制商店
 {
     POS M;//鼠标位置
 
-    time_no = GetTime() - Btime;                    //进入商店计时
 
+    /*原来的货架下落动画
     shelf.x = SHELF_X;
     shelf.y = SHELF_Y + (g * time_no * time_no)/2;  //实时货架位置
 
     float sx = shelf.y < SHELF_Y_E ? shelf.x : SHELF_X_E;
     float sy = shelf.y < SHELF_Y_E ? shelf.y : SHELF_Y_E;    //实际使用的货架位置
+    */
 
-    DrawRectangle(sx , sy , SHELF_WIDTH , SHELF_HEIGHT , EDGE_COL);                                                      //底色矩形
+    //货架从下方弹入
+    float sx = SHELF_X_E;
+    float sy = SHELF_Y_E + Shop_OffsetY();
+
+    DrawRectangle(sx , sy , SHELF_WIDTH , SHELF_HEIGHT , PANEL_RED_COLOR);                                                      //底色矩形
     DrawRectangle(sx + EDGE_01 , sy + EDGE_01 , SHELF_WIDTH - 2 * EDGE_01 , SHELF_HEIGHT - 2 * EDGE_01 , SHELF_COL);     //货架主体
     DrawRectangle(sx + EDGE_02 , sy + EDGE_02 , SHELF_WIDTH - 2 * EDGE_02 , SHELF_IN_HEIGHT , SHELF_IN_COL);             //槽位底色矩形
     DrawRectangle(sx + DESC_X_OFFSET , sy + DESC_Y_OFFSET , DESC_WIDTH , DESC_HEIGHT , DESC_COL);                        //简介槽
@@ -252,38 +309,8 @@ int Shop_Draw(void)                                 //绘制商店
         (Vector2){ Update_Button.x + BUTTON_WIDTH + 16, Update_Button.y - 5 },
         45, 5, BUTTON_U);
 
-    int s=0;
-    for(int i = 0; i < SHOP_ITEM_COUNT; i++){
-        if(slots_chosen[i]) s = 1;
-    }
-    if(!s)DrawRectangleRounded(Buy_Button,0.5,10,FLASH);                          //如果没有选中某一张小丑牌，那么购买按钮变灰
-
-    {
-        int Bought_Jokers[JOKER_MAX];  //已买小丑牌的编号数组
-        int bought_count = 0;          //已买小丑牌数量
-        for(int i = 0; i < JOKERS_COUNT && bought_count < JOKER_MAX; i++){
-            if(Jokers[i]){
-                Bought_Jokers[bought_count] = i;
-                bought_count++;
-            }
-        }         
-        if(bought_count > 0){
-            float y = 10;                                                     //已买小丑牌放置位置
-            float total_width = bought_count * 176 + (bought_count - 1) * 15;
-            float x_start = 290 + (980 - total_width) / 2.0f;
-
-            for(int i = 0; i < bought_count; i++){                            //绘制已买小丑牌
-                int id = Bought_Jokers[i];
-                if(id < 0 || id >= JOKERS_COUNT || JOKERS[id].id == 0) continue;
-                DrawTexturePro(JOKERS[id],
-                    (Rectangle){ 0, 0, (float)JOKERS[id].width, (float)JOKERS[id].height },
-                    (Rectangle){ x_start + i * (176 + 15), y, JOKER_TEX_W, JOKER_TEX_H },
-                    (Vector2){ 0, 0 }, 0, WHITE);
-            }
-        }
-    }
-
-    M = Mouse_Movements();                                                      //获取鼠标位置
+    //商店弹出完成后才允许操作
+    M = Shop_Ready() ? Mouse_Movements(mouse_world_vector) : OUT;
     int desc_idx = -1;                                                          //要绘制简介的槽位，即已经点击选择的槽位
     if (slots_chosen[0]) desc_idx = 0;
     else if (slots_chosen[1]) desc_idx = 1;
@@ -294,88 +321,42 @@ int Shop_Draw(void)                                 //绘制商店
         const int price = Shop_Items[desc_idx].price ? Shop_Items[desc_idx].price : 0;
         DrawTextEx(SHOP_FONT, desc,  //简介
             (Vector2){ sx + DESC_X_OFFSET + 8, sy + DESC_Y_OFFSET + 5 }, 30, 1, WHITE);
-        DrawTextEx(SHOP_FONT,"$",    //刷新金额
-            (Vector2){ sx + DESC_X_OFFSET + 700, sy + DESC_Y_OFFSET + 5 }, 30, 1, WHITE);
-        DrawTextEx(SHOP_FONT,TextFormat("%d",price),
-            (Vector2){ sx + DESC_X_OFFSET + 715, sy + DESC_Y_OFFSET + 5 }, 30, 1, WHITE);
+        DrawTextEx(SHOP_FONT, TextFormat("$%d", price),//小丑牌价格
+            (Vector2){ sx + DESC_X_OFFSET + 700, sy + DESC_Y_OFFSET + 5 }, 30, 1, PANEL_GOLD_COLOR);
     }
 
     if(slots_chosen[0])DrawRectangleRounded(slot_Area[0],0.5,10,FLASH);   //如果某个槽位被选中，那么变灰
     else if(slots_chosen[1])DrawRectangleRounded(slot_Area[1],0.5,10,FLASH);
     else if(slots_chosen[2])DrawRectangleRounded(slot_Area[2],0.5,10,FLASH);
 
-    switch(M){
-    case SLOT_01:{//点一下槽位选中，再次点击解除选中
-        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && slots_chosen[0] && !slots_chosen[1] && !slots_chosen[2]){
-            slots_chosen[0] = 0;
-        }
-        else if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !slots_chosen[0] && !slots_chosen[1] && !slots_chosen[2]){
-            slots_chosen[0] = 1;
-        }
-        break;
-    }
-    
-    case SLOT_02:{
-        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && slots_chosen[1] && !slots_chosen[2] && !slots_chosen[0]){
-            slots_chosen[1] = 0;
-        }
-        else if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !slots_chosen[1] && !slots_chosen[2] && !slots_chosen[0]){
-            slots_chosen[1] = 1;
-        }
-        break;
-    }
-    
-    case SLOT_03:{
-        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && slots_chosen[2] && !slots_chosen[1] && !slots_chosen[0]){
-            slots_chosen[2] = 0;
-        }
-        else if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !slots_chosen[2] && !slots_chosen[1] && !slots_chosen[0]){
-            slots_chosen[2] = 1;
-        }
-        break;
-    }
-    
-    case BUTTON_01:{  //点击刷新按钮，闪光并刷新
-        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        if(M >= SLOT_01 && M <= SLOT_03){
+            int slot = M - SLOT_01;
+            if(Shop_Items[slot].id >= 0){
+                if(desc_idx >= 0)slots_chosen[desc_idx] = 0;
+                if(desc_idx != slot)slots_chosen[slot] = 1;
+            }
+        }else if(M == BUTTON_01 && money >= Update_Money){
+            Shop_Update();
+            flash_button = M;
             flash_time = FLASH_TIME;
-            if(money >= Update_Money)
-                Shop_Update();
-        }
-        if(flash_time > 0.0){
-                flash_time -= GetFrameTime();
-                if(flash_time < 0.0) flash_time = 0.0;
-            }
-        float k = flash_time / FLASH_TIME;
-        Color flash_color = {255, 255, 255, (unsigned char)(90*k)};
-        DrawRectangleRounded(Update_Button,0.5,10,flash_color);
-        
-        
-        break;
-    }
-    
-    case BUTTON_02:{  //点击购买按钮，闪光并购买
-        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        }else if(M == BUTTON_02 && Shop_Buy(desc_idx) == 0){
+            flash_button = M;
             flash_time = FLASH_TIME;
-            for(int i = 0; i < SHOP_ITEM_COUNT; i++){
-                if(slots_chosen[i] && Shop_Items[i].id >= 0 && money >= Shop_Items[i].price && Joker_Num < JOKER_MAX){
-                    if(Shop_Buy(i) == 0) break;
-                }
-            }
-            
         }
-        if(flash_time > 0.0){
-                flash_time -= GetFrameTime();
-                if(flash_time < 0.0) flash_time = 0.0;
-            }
-        float k = flash_time / FLASH_TIME;
-        Color flash_color = {255, 255, 255, (unsigned char)(90*k)};
-        DrawRectangleRounded(Buy_Button,0.5,10,flash_color);
+    }
 
-        break;
-        
-    }
-    
-    default:break;
+    //金币不足、未选牌或没有空槽时禁用对应按钮
+    Color disabled = {10, 12, 26, 155};
+    if(money < Update_Money)
+        DrawRectangleRounded(Update_Button, 0.5f, 10, disabled);
+    if(desc_idx < 0 || !slots_chosen[desc_idx] || !Shop_CanBuy(desc_idx))
+        DrawRectangleRounded(Buy_Button, 0.5f, 10, disabled);
+
+    if(flash_time > 0){
+        Rectangle btn = flash_button == BUTTON_01 ? Update_Button : Buy_Button;
+        DrawRectangleRounded(btn, 0.5f, 10, Fade(WHITE, 0.35f * flash_time / FLASH_TIME));
+        flash_time -= GetFrameTime();
     }
     return 0;
 }
@@ -456,6 +437,7 @@ Joker *Shop_Select(void)             //抽三张小丑牌
 
 void Shop_Update()
 {
+    if(money < Update_Money)return;
     Shop_Select();
     money -= Update_Money;
     Update_Money += 2;
@@ -466,31 +448,13 @@ void Shop_Update()
 
 int Shop_Buy(int slot)
 {
-    //检查购买异常
-    if(slot < 0 || slot >= SHOP_ITEM_COUNT){
-        return -1;
-    }
+    if(!Shop_CanBuy(slot))return -1;
     int id = Shop_Items[slot].id;
-    if(id < 0 || id >= JOKERS_COUNT || Jokers[id]){
-        return -1;
-    }
-    if(Joker_Num >= JOKER_MAX){
-        return -1;
-    }
-    int price = Shop_Items[slot].price;
-    if(price < 0 || money < price){
-        return -1;
-    }                                                          
-
-    money -= price;
-    Jokers[id] = 1;                                            //标记已购买
-    slots_chosen[slot] = 0;                                    //清除槽位选择状态
-    Joker_Num = 0;                                             //初始化已买小丑牌数
-    for(int i = 0; i < JOKERS_COUNT; i++){                     //检查已买小丑牌数
-        if(Jokers[i]){
-            Joker_Num++;
-        }
-    }
+    int index = Shop_FreeSlot();
+    joker_slots[index] = Shop_Items[slot];//当前持有，按槽位顺序计分
+    Jokers[id] = 1;//本局已购买，刷新时排除
+    money -= Shop_Items[slot].price;
+    slots_chosen[slot] = 0;
 
     int blocked[JOKERS_COUNT] = {0};                           //排除不可选中小丑牌
     //已买的不可选
@@ -526,12 +490,15 @@ int main(void)
 {
     srand((unsigned)time(NULL));
     InitWindow(1280,720,"test");
+    Shop_ResetRun();
     Shop_Init();
     Shop_Select();
     while(!WindowShouldClose()){
         BeginDrawing();
         ClearBackground(WHITE);
-        Shop_Draw();
+        Shop_UpdateEntrance();
+        Shop_DrawOwned();
+        Shop_Draw(GetMousePosition());
         EndDrawing();
     }
     Shop_UnloadResources();
